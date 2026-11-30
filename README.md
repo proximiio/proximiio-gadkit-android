@@ -1243,7 +1243,22 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.76.0.
+The Android port of iOS 1.77.0 (Metis T-1980). The SDK and Map versions do not change. No change is
+needed in the code of a host app.
+
+- New: `ProximiExploreView(sdk, modifier, settings, onPlayVideo)`. The `onPlayVideo` function, when
+  set, adds a "Play video" button to a gallery's card on the Explore map. The button passes the
+  gallery's POI id; the host app plays the video (Nagarro, 2026-11-30). `null` (the default) hides
+  the button, so a host app that does not set it is unchanged. The button shows only on a gallery's
+  card, not on a highlight's or an amenity's.
+- New: `GadSettings.exploreListPanelHeightFraction` (default `0.62`) and
+  `exploreLegendPanelHeightFraction` (default `0.62`): the fraction of the map height that the
+  Explore Museum list panels and the legend take. The list panels took `0.72` up to 1.76.0.
+- **Visible:** the Spaces, Highlights and Amenities panel of the Explore map is shorter, and the
+  floor changer stays above the open panel, so the level buttons are always usable (Nagarro,
+  2026-11-30: the Spaces panel covered the lowest level button).
+- Field log: `explore: play video · poi <id>` when the visitor taps the button.
+- Not changed: the journey map.
 
 ### [1.76.0] — 2026-11-27
 

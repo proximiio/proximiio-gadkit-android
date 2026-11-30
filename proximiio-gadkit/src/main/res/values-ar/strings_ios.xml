@@ -235,6 +235,8 @@
     <!-- needs_review: developer translation, the client reviews it before release -->
     <string name="plan_your_visit">خطّط لزيارتك</string>
     <!-- needs_review: developer translation, the client reviews it before release -->
+    <string name="play_video">تشغيل الفيديو</string>
+    <!-- needs_review: developer translation, the client reviews it before release -->
     <string name="please_find_a_host_that_can_help">يُرجى التوجه إلى أحد المضيفين لمساعدتك في ربطه.</string>
     <!-- needs_review: developer translation, the client reviews it before release -->
     <string name="prayer_room">غرفة الصلاة</string>

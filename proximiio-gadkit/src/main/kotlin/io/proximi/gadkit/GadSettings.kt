@@ -610,6 +610,15 @@ public data class GadSettings(
      * `exploreFramingMaximumMeters` (1.58.0).
      */
     val exploreFramingMaximumMeters: Double? = 150.0,
+    /**
+     * The Explore Museum list panels (Spaces, Highlights, Amenities) take this fraction of the map
+     * height. A shorter panel keeps the level buttons at the top clear of it (Nagarro, 2026-11-30: the
+     * Spaces panel covered the lowest level button). 0.72 before 1.77.0. iOS
+     * `exploreListPanelHeightFraction` (1.77.0).
+     */
+    val exploreListPanelHeightFraction: Double = 0.62,
+    /** The Explore Museum map legend takes this fraction of the map height. iOS `exploreLegendPanelHeightFraction` (1.77.0). */
+    val exploreLegendPanelHeightFraction: Double = 0.62,
 
     // Gallery first
 

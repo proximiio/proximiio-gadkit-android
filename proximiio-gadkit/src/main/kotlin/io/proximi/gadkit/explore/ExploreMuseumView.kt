@@ -100,6 +100,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -181,7 +182,7 @@ internal sealed interface ExplorePanel {
  * have no content in the app (DAILY-CALL N14).
  */
 @Composable
-internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifier) {
+internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifier, onPlayVideo: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val language = MapLanguage.forAppLanguage(LocalConfiguration.current.locales[0]?.language)
@@ -450,10 +451,9 @@ internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifie
                     val point = remember(cameraMoves, item, map, mapSize) {
                         map?.projection?.toScreenLocation(LatLng(item.coordinate.latitude, item.coordinate.longitude))?.let { Offset(it.x, it.y) }
                     }
-                    ExploreCallout(item, amenityIcons, mapSize, point, onClose = { selected = null })
+                    ExploreCallout(item, amenityIcons, mapSize, point, onPlayVideo, onClose = { selected = null })
                 }
             }
-            Header(level, isLevelKnown = isFramed, catalog.levels, onPick = { hasPicked = true; show(it) })
             AnimatedVisibility(
                 visible = panel != null,
                 enter = slideInVertically(tween(250)) { it },
@@ -462,8 +462,12 @@ internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifie
                 // Keeps the closing panel on screen while it slides out.
                 val shown = remember { mutableStateOf(panel ?: ExplorePanel.Legend) }
                 panel?.let { shown.value = it }
-                Panel(shown.value, catalog, amenityIcons, onPick = { hasPicked = true; show(it) }, onClose = { panel = null })
+                val fraction = if (shown.value == ExplorePanel.Legend) settings.exploreLegendPanelHeightFraction else settings.exploreListPanelHeightFraction
+                Panel(shown.value, catalog, amenityIcons, fraction.toFloat(), onPick = { hasPicked = true; show(it) }, onClose = { panel = null })
             }
+            // After the panel, so the floor changer stays above the open panel and the level buttons are
+            // always usable (Nagarro, 2026-11-30: the Spaces panel covered the lowest level button; iOS 1.77.0).
+            Header(level, isLevelKnown = isFramed, catalog.levels, onPick = { hasPicked = true; show(it) })
             Column(
                 Modifier.fillMaxSize().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
@@ -613,7 +617,15 @@ private fun TabBar(panel: ExplorePanel?, onToggle: (ExplorePanel) -> Unit) {
 
 /** A list or the legend over the lower part of the map. Dragging its top edge down closes it. */
 @Composable
-private fun Panel(panel: ExplorePanel, catalog: ExploreCatalog, icons: Map<String, ImageBitmap>, onPick: (ExploreItem) -> Unit, onClose: () -> Unit) {
+private fun Panel(
+    panel: ExplorePanel,
+    catalog: ExploreCatalog,
+    icons: Map<String, ImageBitmap>,
+    /** The fraction of the map height the panel takes (`GadSettings.exploreListPanelHeightFraction`, `exploreLegendPanelHeightFraction`). */
+    heightFraction: Float,
+    onPick: (ExploreItem) -> Unit,
+    onClose: () -> Unit,
+) {
     val closeDistance = with(LocalDensity.current) { 60.dp.toPx() }
     // The tab bar: the navigation bar, 16 dp, the bar's 50 dp and 6 dp.
     val tabBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 72.dp
@@ -622,7 +634,7 @@ private fun Panel(panel: ExplorePanel, catalog: ExploreCatalog, icons: Map<Strin
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(maxHeight * if (panel == ExplorePanel.Legend) 0.62f else 0.72f)
+                .height(maxHeight * heightFraction)
                 .glassSurface(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp), GlassStrength.Frosted)
                 .testTag("explorePanel"),
         ) {
@@ -813,7 +825,15 @@ private fun LegendGlyph(entry: ExploreLegendEntry, icons: Map<String, ImageBitma
  * visitor moves the map.
  */
 @Composable
-private fun ExploreCallout(item: ExploreItem, icons: Map<String, ImageBitmap>, mapSize: IntSize, point: Offset?, onClose: () -> Unit) {
+private fun ExploreCallout(
+    item: ExploreItem,
+    icons: Map<String, ImageBitmap>,
+    mapSize: IntSize,
+    point: Offset?,
+    /** Shows a "Play video" button on a gallery's card when set (from [io.proximi.gadkit.ProximiExploreView]). */
+    onPlayVideo: ((String) -> Unit)?,
+    onClose: () -> Unit,
+) {
     val density = LocalDensity.current
     val (targetX, targetY) = ExploreCalloutLayout.target(mapSize.width.toFloat(), mapSize.height.toFloat())
     val place = point ?: Offset(targetX, targetY)
@@ -843,15 +863,20 @@ private fun ExploreCallout(item: ExploreItem, icons: Map<String, ImageBitmap>, m
             Modifier.fillMaxWidth().height(with(density) { cardBottom.coerceAtLeast(0f).toDp() }).padding(horizontal = 32.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            ExploreCard(item, icons, onClose)
+            ExploreCard(item, icons, onPlayVideo, onClose)
         }
     }
 }
 
-/** The card of a place on the map: the icon, the title and its lines, the level and a close button. */
+/**
+ * The card of a place on the map: the icon, the title and its lines, the level and a close button. A
+ * gallery's card has a "Play video" button when [onPlayVideo] is set (Nagarro, 2026-11-30; iOS 1.77.0).
+ */
 @Composable
-private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onClose: () -> Unit) {
+private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onPlayVideo: ((String) -> Unit)?, onClose: () -> Unit) {
     val close = stringResource(R.string.close)
+    // The gallery's POI id; the host app maps it to the video (Nagarro, 2026-11-30: `poi_id`).
+    val videoPoiId = ExploreVideo.poiId(item, hasAction = onPlayVideo != null)
     Box(
         Modifier
             .fillMaxWidth()
@@ -860,14 +885,20 @@ private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onCl
             .pointerInput(Unit) { detectTapGestures {} }
             .testTag("exploreCard"),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 36.dp, top = 16.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            if (item.kind != ExploreItem.Kind.Highlight) ExploreIcon(item, icons)
-            ExploreText(item, Modifier.weight(1f), isCard = true)
-            Text(GuidanceText.floorLabel(item.level), style = GadTextStyle.BodyBold.textStyle, color = Palette.ink)
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(end = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                if (item.kind != ExploreItem.Kind.Highlight) ExploreIcon(item, icons)
+                ExploreText(item, Modifier.weight(1f), isCard = true)
+                Text(GuidanceText.floorLabel(item.level), style = GadTextStyle.BodyBold.textStyle, color = Palette.ink)
+            }
+            if (videoPoiId != null) PlayVideoButton(onClick = {
+                FieldLog.log(ExploreVideo.logLine(videoPoiId))
+                onPlayVideo?.invoke(videoPoiId)
+            })
         }
         Box(
             Modifier
@@ -879,6 +910,41 @@ private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onCl
         ) {
             MapIcon(R.drawable.ic_map_close, size = 12)
         }
+    }
+}
+
+/** The "Play video" button of a gallery's card (`ProximiExploreView`'s `onPlayVideo`), as iOS 1.77.0. Pure parts covered by tests. */
+internal object ExploreVideo {
+    /** The POI id the button passes: the item's id for a gallery while an action is set, else `null` (no button). */
+    fun poiId(item: ExploreItem, hasAction: Boolean): String? = item.id.takeIf { hasAction && item.kind == ExploreItem.Kind.Space }
+
+    /** The field log line of a tap, the text of iOS 1.77.0. */
+    fun logLine(poiId: String): String = "explore: play video · poi $poiId"
+}
+
+/** A full-width dark button with a play glyph and "Play video", 44 dp high. */
+@Composable
+private fun PlayVideoButton(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .background(Palette.ink, RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("explorePlayVideo"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        Canvas(Modifier.size(11.dp).clearAndSetSemantics {}) {
+            val glyph = Path().apply {
+                moveTo(size.width * 0.12f, 0f)
+                lineTo(size.width, size.height / 2)
+                lineTo(size.width * 0.12f, size.height)
+                close()
+            }
+            drawPath(glyph, Palette.white)
+        }
+        Text(stringResource(R.string.play_video), style = GadTextStyle.BodyBold.textStyle, color = Palette.white)
     }
 }
 
