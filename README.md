@@ -1243,8 +1243,16 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-The Android port of iOS 1.77.0 (Metis T-1980). The SDK and Map versions do not change. No change is
-needed in the code of a host app.
+The Android port of iOS 1.77.0 (Metis T-1980) and 1.78.0. The SDK and Map versions do not change. No
+change is needed in the code of a host app.
+
+- **Visible:** on the Explore Museum map the open list or legend panel stays under the floor changer,
+  so every level button is usable while the changer is open. Before, the panel's top could sit behind
+  the lowest level buttons and the close chevron, and only the floor changer's layer order kept them
+  tappable (Nagarro, 2026-11-30; iOS 1.78.0).
+- The panel keeps its height (`exploreListPanelHeightFraction` / `exploreLegendPanelHeightFraction`)
+  while the floor changer is closed, and shrinks to clear it while it is open, following the changer's
+  bottom edge. The panel measures the changer, so this holds on every screen size and level count.
 
 - New: `ProximiExploreView(sdk, modifier, settings, onPlayVideo)`. The `onPlayVideo` function, when
   set, adds a "Play video" button to a gallery's card on the Explore map. The button passes the

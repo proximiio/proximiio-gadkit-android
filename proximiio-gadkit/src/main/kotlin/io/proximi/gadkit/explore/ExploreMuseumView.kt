@@ -15,6 +15,9 @@ import io.proximi.gadkit.map.VenueCone
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
@@ -261,6 +264,10 @@ internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifie
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     // Counts the camera moves: the line and the dot follow the place when the visitor moves the map.
     var cameraMoves by remember { mutableIntStateOf(0) }
+    // The top of the screen and the bottom of the floor changer, in px in the root. The open panel stays
+    // under the floor changer, so every level button is usable when it is open (Nagarro, 2026-11-30; iOS 1.78.0).
+    var screenTop by remember { mutableFloatStateOf(0f) }
+    var floorChangerBottom by remember { mutableFloatStateOf(0f) }
     val density = resources.displayMetrics.density
 
     // The map area under the level title and above the tab bar.
@@ -430,7 +437,7 @@ internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifie
 
     val backdrop = rememberGlassBackdrop()
     val mapAlpha by animateFloatAsState(if (isRevealed) 1f else 0f, tween(250), label = "exploreMapReveal")
-    Box(modifier.fillMaxSize().onSizeChanged { mapSize = it }) {
+    Box(modifier.fillMaxSize().onSizeChanged { mapSize = it }.onGloballyPositioned { screenTop = it.positionInRoot().y }) {
         ProximiioMap(
             session = session,
             // Hidden until the whole venue is drawn (`GadSettings.exploreMapRevealMaximumSeconds`).
@@ -463,11 +470,20 @@ internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifie
                 val shown = remember { mutableStateOf(panel ?: ExplorePanel.Legend) }
                 panel?.let { shown.value = it }
                 val fraction = if (shown.value == ExplorePanel.Legend) settings.exploreLegendPanelHeightFraction else settings.exploreListPanelHeightFraction
-                Panel(shown.value, catalog, amenityIcons, fraction.toFloat(), onPick = { hasPicked = true; show(it) }, onClose = { panel = null })
+                Panel(
+                    shown.value, catalog, amenityIcons, fraction.toFloat(),
+                    floorChangerBottom = floorChangerBottom - screenTop,
+                    onPick = { hasPicked = true; show(it) },
+                    onClose = { panel = null },
+                )
             }
             // After the panel, so the floor changer stays above the open panel and the level buttons are
             // always usable (Nagarro, 2026-11-30: the Spaces panel covered the lowest level button; iOS 1.77.0).
-            Header(level, isLevelKnown = isFramed, catalog.levels, onPick = { hasPicked = true; show(it) })
+            Header(
+                level, isLevelKnown = isFramed, catalog.levels,
+                onPick = { hasPicked = true; show(it) },
+                onFloorChangerBottom = { floorChangerBottom = it },
+            )
             Column(
                 Modifier.fillMaxSize().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
@@ -493,9 +509,25 @@ internal object ExploreReveal {
     }
 }
 
-/** "Level N" and the floor changer. The level shows when the first level is known ([isLevelKnown]). */
+/** The height of the Explore list or legend panel, as iOS `panelView` (1.78.0). */
+internal object ExplorePanelHeight {
+    /** The gap the panel keeps under the open floor changer. */
+    val FLOOR_CHANGER_GAP: Dp = 12.dp
+
+    /**
+     * The panel takes [fraction] of [mapHeight], but never rises over the floor changer: its top stays
+     * [gap] under [floorChangerBottom] (all in px from the top of the map). Pure; covered by tests.
+     */
+    fun px(mapHeight: Float, fraction: Float, floorChangerBottom: Float, gap: Float): Float =
+        minOf(mapHeight * fraction, maxOf(0f, mapHeight - floorChangerBottom - gap))
+}
+
+/**
+ * "Level N" and the floor changer. The level shows when the first level is known ([isLevelKnown]).
+ * [onFloorChangerBottom] gets the floor changer's bottom edge in px in the root, also while it opens and closes.
+ */
 @Composable
-private fun Header(level: Double, isLevelKnown: Boolean, levels: List<Double>, onPick: (Double) -> Unit) {
+private fun Header(level: Double, isLevelKnown: Boolean, levels: List<Double>, onPick: (Double) -> Unit, onFloorChangerBottom: (Float) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp), verticalAlignment = Alignment.Top) {
         // Regular 24 as in the Figma frame 12129:102006 (PM, Monday "Font size and style", 2026-10-26).
         Text(
@@ -506,7 +538,9 @@ private fun Header(level: Double, isLevelKnown: Boolean, levels: List<Double>, o
         )
         Spacer(Modifier.weight(1f))
         // Shown once the museum's levels are known, so its menu is never empty.
-        if (levels.isNotEmpty()) FloorChanger(level, levels, onPick)
+        if (levels.isNotEmpty()) {
+            FloorChanger(level, levels, onPick, Modifier.onGloballyPositioned { onFloorChangerBottom(it.positionInRoot().y + it.size.height) })
+        }
     }
 }
 
@@ -517,7 +551,7 @@ private fun Header(level: Double, isLevelKnown: Boolean, levels: List<Double>, o
  * dropdown", 2026-10-28).
  */
 @Composable
-private fun FloorChanger(level: Double, levels: List<Double>, onPick: (Double) -> Unit) {
+private fun FloorChanger(level: Double, levels: List<Double>, onPick: (Double) -> Unit, modifier: Modifier = Modifier) {
     var isShowingLevels by remember { mutableStateOf(false) }
     val label = GuidanceText.floorLabel(level)
     val color = Palette.level(level.roundToInt())
@@ -526,7 +560,7 @@ private fun FloorChanger(level: Double, levels: List<Double>, onPick: (Double) -
     val description = stringResource(R.string.floor_x, label)
     val close = stringResource(R.string.close)
     Column(
-        Modifier
+        modifier
             .glassSurface(RoundedCornerShape(14.dp), GlassStrength.Frosted)
             .animateContentSize(tween(200))
             .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 4.dp)
@@ -623,18 +657,26 @@ private fun Panel(
     icons: Map<String, ImageBitmap>,
     /** The fraction of the map height the panel takes (`GadSettings.exploreListPanelHeightFraction`, `exploreLegendPanelHeightFraction`). */
     heightFraction: Float,
+    /** The floor changer's bottom edge in px from the top of the map; the panel stays under it. */
+    floorChangerBottom: Float,
     onPick: (ExploreItem) -> Unit,
     onClose: () -> Unit,
 ) {
-    val closeDistance = with(LocalDensity.current) { 60.dp.toPx() }
+    val density = LocalDensity.current
+    val closeDistance = with(density) { 60.dp.toPx() }
+    val gap = with(density) { ExplorePanelHeight.FLOOR_CHANGER_GAP.toPx() }
     // The tab bar: the navigation bar, 16 dp, the bar's 50 dp and 6 dp.
     val tabBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 72.dp
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Follows the floor changer's animated edge, since it reads its measured bottom (iOS 1.78.0).
+        val panelHeight = with(density) {
+            ExplorePanelHeight.px(constraints.maxHeight.toFloat(), heightFraction, floorChangerBottom, gap).toDp()
+        }
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(maxHeight * heightFraction)
+                .height(panelHeight)
                 .glassSurface(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp), GlassStrength.Frosted)
                 .testTag("explorePanel"),
         ) {
