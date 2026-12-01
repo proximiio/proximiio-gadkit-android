@@ -73,7 +73,7 @@ Gradle resolves it to the included build.
   keeps compiling. The section "Changelog" lists every change and marks the breaking ones.
 - Declarations marked `@ProximiGadAppApi` are for the Proximi GAD app only. They need an opt-in, are
   not covered by the rule above and can change in any version.
-- The library depends on SDK `6.0.0-beta.41` and Map `6.0.0-beta.40` and exposes them, with Compose,
+- The library depends on SDK `6.0.0-beta.42` and Map `6.0.0-beta.40` and exposes them, with Compose,
   as `api` dependencies. The host app needs no dependency on them. A host app that also declares
   these artifacts must use the same versions.
 - The library uses `com.airbnb.android:lottie-compose` for the lift and stairs animations
@@ -1209,7 +1209,7 @@ passes the SDK's journey validation. `gad.listJourneys` logs the current list.
 | `@_spi(GADApp) ProximiMap.sdk`, `wristbandBindingStates()` | `@ProximiGadAppApi` `sdk`, `wristbandBindingStates()`, `postNotification(…)` | The Proximi GAD app posts its notifications on the library's channel `alerts`. |
 | `onNavigator`: the previous navigator's `events` streams finish | The previous navigator's `events` flow never completes | The host app cancels its collection. A recreated activity keeps the navigator and does not call `onNavigator` again. |
 | `ProximiJourney(kind:journey:)` | `ProximiJourney.ofJourney(journey, kind)` | |
-| SDK 6.0.0-beta.75 and Map 6.0.0-beta.68 | SDK 6.0.0-beta.41 and Map 6.0.0-beta.40 | The same SDK and Map changes on both platforms, also the network changes of iOS SDK 6.0.0-beta.73 (Android SDK 6.0.0-beta.40) and the WebSocket transport of iOS SDK 6.0.0-beta.75 (Android SDK 6.0.0-beta.41). The SDK's database cannot go back to an older SDK. |
+| SDK 6.0.0-beta.76 and Map 6.0.0-beta.69 | SDK 6.0.0-beta.42 and Map 6.0.0-beta.40 | The same SDK and Map changes on both platforms (iOS Map 6.0.0-beta.69 only re-pins its SDK), also the feature revalidation of iOS SDK 6.0.0-beta.76 (Android SDK 6.0.0-beta.42), also the network changes of iOS SDK 6.0.0-beta.73 (Android SDK 6.0.0-beta.40) and the WebSocket transport of iOS SDK 6.0.0-beta.75 (Android SDK 6.0.0-beta.41). The SDK's database cannot go back to an older SDK. |
 
 ## Tests
 
@@ -1243,8 +1243,31 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-The Android port of iOS 1.77.0 (Metis T-1980) and 1.78.0. The SDK and Map versions do not change. No
-change is needed in the code of a host app.
+The Android port of iOS 1.77.0 (Metis T-1980), 1.78.0 and 1.79.0 (Metis T-1985, T-1986). The SDK
+moves to 6.0.0-beta.42. The Map stays at 6.0.0-beta.40: it does not use the SDK types that changed
+(proximiio-android-map, T-1986).
+
+- **BREAKING:** the library depends on SDK `6.0.0-beta.42` (was `6.0.0-beta.41`). A host app that
+  declares it itself moves to the same version. No source or binary change: the SDK only adds API
+  (`ProximiioConfiguration.revalidatesFeatures` as a last constructor parameter, the old constructor
+  and `copy` kept; `refreshRouteNetwork()`). Map `6.0.0-beta.40` stays.
+- New: `GadSettings.revalidatesFeatures` (default `true`), passed to
+  `ProximiioConfiguration.revalidatesFeatures` (SDK 6.0.0-beta.42). `true`: when a map opens, the SDK
+  sends one conditional request for the whole feature collection instead of one request per page
+  (about 16 down to 1). `false`: the SDK sends no such request and trusts the audit feed; the features
+  come from the store and the feed. Set `false` only where the feed delivers every feature edit. A
+  host app that keeps the default is unchanged except for the request count.
+- **Visible**, from SDK 6.0.0-beta.42, with the default too: when the stored features become
+  incomplete (a `410` from the feed, a reset, a feature without usable geometry, or a recreated
+  store), the SDK starts one full feature download by itself in the background, if the app loaded the
+  route network in this run and its token is not rejected. Up to now the features stayed partial
+  until the host loaded the route network again.
+- **Visible**, from SDK 6.0.0-beta.42 (the ports of iOS SDK 6.0.0-beta.74, Metis T-1888):
+  - a wristband session whose end time has passed ends at once (`Ended(Expired)`), also when the
+    binding is created, when the app returns to the foreground and at the end time while the app runs.
+    Before, it could show "connecting" for up to about half a minute until the relay answered (T-1865);
+  - level changers that share `properties.group` route as one changer, for example the GAD ramp drawn
+    as one point at each end. GADKit keeps drawing each changer by its own `levels`.
 
 - **Visible:** on the Explore Museum map the open list or legend panel stays under the floor changer,
   so every level button is usable while the changer is open. Before, the panel's top could sit behind

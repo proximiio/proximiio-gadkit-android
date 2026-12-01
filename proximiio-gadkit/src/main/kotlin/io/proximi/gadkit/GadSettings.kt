@@ -590,6 +590,17 @@ public data class GadSettings(
     // Venue data
 
     /**
+     * `true` lets the SDK revalidate the venue features when a map opens: one conditional request for
+     * the whole feature collection per map load (`ProximiioConfiguration.revalidatesFeatures`, SDK
+     * 6.0.0-beta.42), down from one request per page. `false` sends no such request and trusts the
+     * audit feed: the features come from the store and the feed, and the SDK downloads the whole
+     * collection only on a first install, an empty or incomplete store, or a `410` from the feed. Set
+     * `false` only where the feed is known to deliver every feature edit. The default `true` suits any
+     * backend. iOS `revalidatesFeatures` (1.79.0).
+     */
+    val revalidatesFeatures: Boolean = true,
+
+    /**
      * No effect since 1.9.0. The screens follow `Proximiio.venueDataChanges()`, and the SDK's audit
      * sync brings the changed features (`ProximiioConfiguration.syncInterval`).
      */

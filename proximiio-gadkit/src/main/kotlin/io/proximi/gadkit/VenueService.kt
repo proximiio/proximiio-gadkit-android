@@ -233,6 +233,10 @@ internal class VenueService private constructor(
                 // relay's `private` reaches the SDK through `WristbandSession.forwardPrivacy`.
                 withholdsPositionsInPrivacyZones = true,
                 privacyZoneExitDelay = settings.privacyZoneExitDelay?.toDouble(DurationUnit.SECONDS),
+                // `false` trusts the audit feed and drops the per-map-open feature revalidation; `true`
+                // keeps one conditional request per map open (SDK 6.0.0-beta.42). The host decides per
+                // backend (`GadSettings.revalidatesFeatures`); the default is `true`.
+                revalidatesFeatures = settings.revalidatesFeatures,
             )
         }
 

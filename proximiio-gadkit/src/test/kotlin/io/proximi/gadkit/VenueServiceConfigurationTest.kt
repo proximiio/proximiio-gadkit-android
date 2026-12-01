@@ -36,6 +36,15 @@ class VenueServiceConfigurationTest {
         assertEquals(0.0, VenueService.configuration(noDelay, ProximiioServiceOptions()).geofenceExitDelay)
     }
 
+    /** iOS 1.79.0: the library keeps the revalidation; a host with a verified audit feed turns it off. */
+    @Test
+    fun theFeatureRevalidationFollowsTheSettings() {
+        assertTrue(GadSettings.STANDARD.revalidatesFeatures)
+        assertTrue(VenueService.configuration(backend, ProximiioServiceOptions()).revalidatesFeatures)
+        val trusted = backend.copy(settings = GadSettings(revalidatesFeatures = false))
+        assertFalse(VenueService.configuration(trusted, ProximiioServiceOptions()).revalidatesFeatures)
+    }
+
     @Test
     fun theSDKWithholdsPositionsInAPrivacyZone() {
         assertTrue(VenueService.configuration(backend, ProximiioServiceOptions()).withholdsPositionsInPrivacyZones)
