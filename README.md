@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.76.0")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.79.0")
 }
 ```
 
@@ -62,7 +62,7 @@ a tag, for example at `gadkit`:
 
 ```
 git submodule add https://github.com/proximiio/proximiio-gadkit-android.git gadkit
-git -C gadkit checkout 1.76.0
+git -C gadkit checkout 1.79.0
 ```
 
 Add `includeBuild("gadkit")` to `settings.gradle.kts` and depend on the library without a version.
@@ -1243,9 +1243,13 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-The Android port of iOS 1.77.0 (Metis T-1980), 1.78.0 and 1.79.0 (Metis T-1985, T-1986). The SDK
-moves to 6.0.0-beta.42. The Map stays at 6.0.0-beta.40: it does not use the SDK types that changed
-(proximiio-android-map, T-1986).
+No changes since 1.79.0.
+
+### [1.79.0] — 2026-12-01
+
+The Android port of iOS 1.77.0 (Metis T-1980), 1.78.0 and 1.79.0 (Metis T-1985, T-1986). There is no
+Android 1.77.0 or 1.78.0: their changes are in this release. The SDK moves to 6.0.0-beta.42. The Map
+stays at 6.0.0-beta.40: it does not use the SDK types that changed (proximiio-android-map, T-1986).
 
 - **BREAKING:** the library depends on SDK `6.0.0-beta.42` (was `6.0.0-beta.41`). A host app that
   declares it itself moves to the same version. No source or binary change: the SDK only adds API
