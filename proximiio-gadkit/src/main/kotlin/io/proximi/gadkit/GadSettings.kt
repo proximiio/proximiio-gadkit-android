@@ -87,6 +87,23 @@ public data class GadSettings(
      * position after a privacy zone", 2026-11-11).
      */
     val privacyZoneExitDelay: Duration? = 1.seconds,
+    /**
+     * How far beyond an entered circle geofence the position must be before its exit counts, as a fraction
+     * of the radius (`ProximiioConfiguration.geofenceCircleExitTolerance`, SDK 6.0.0-beta.43, whose default
+     * is 0.2). 0: the exit counts at the first position outside the radius; [geofenceExitDelay] still
+     * applies. Privacy zones keep the SDK's band. GAD: 0 (Annina and DCT, 2026-12-02, Metis K-59).
+     * [ProximiMap] sets it when it starts the SDK; a host with [ProximiMapView] sets it on its own SDK, for
+     * example with [withGadGeofencing].
+     */
+    val geofenceCircleExitTolerance: Double = 0.0,
+    /**
+     * How far beyond an entered polygon geofence the position must be before its exit counts, in metres
+     * (`ProximiioConfiguration.geofencePolygonExitToleranceMeters`, SDK 6.0.0-beta.43, whose default is
+     * 2 m). 0: the exit counts at the first position outside the polygon; [geofenceExitDelay] still
+     * applies. Privacy zones keep the SDK's band. GAD: 0, because 74 of 83 artwork polygons lie within 2 m
+     * of another one, so the exit came late or never (Annina and DCT, 2026-12-02, Metis K-59).
+     */
+    val geofencePolygonExitToleranceMeters: Double = 0.0,
 
     // Position barriers
 

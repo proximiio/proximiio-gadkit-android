@@ -227,7 +227,6 @@ internal class VenueService private constructor(
                 visitorReportingEnabled = true,
                 // The relay-only positioning with the settings' position barriers (SDK 6.0.0-beta.38).
                 positioning = relayOnly.positioning.copy(barriers = settings.positionBarriers),
-                geofenceExitDelay = settings.geofenceExitDelay.toDouble(DurationUnit.SECONDS),
                 // In a privacy zone `positions()` emits no fix and positioning counts as available, so
                 // the map holds a grey dot at the last fix before the zone (SDK 6.0.0-beta.31). The
                 // relay's `private` reaches the SDK through `WristbandSession.forwardPrivacy`.
@@ -237,7 +236,9 @@ internal class VenueService private constructor(
                 // keeps one conditional request per map open (SDK 6.0.0-beta.42). The host decides per
                 // backend (`GadSettings.revalidatesFeatures`); the default is `true`.
                 revalidatesFeatures = settings.revalidatesFeatures,
-            )
+                // The geofence exit delay and the exit bands of circles and polygons (SDK 6.0.0-beta.43),
+                // the same values a host with `ProximiMapView` sets on its own SDK.
+            ).withGadGeofencing(settings)
         }
 
         /**

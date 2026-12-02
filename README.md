@@ -73,7 +73,7 @@ Gradle resolves it to the included build.
   keeps compiling. The section "Changelog" lists every change and marks the breaking ones.
 - Declarations marked `@ProximiGadAppApi` are for the Proximi GAD app only. They need an opt-in, are
   not covered by the rule above and can change in any version.
-- The library depends on SDK `6.0.0-beta.42` and Map `6.0.0-beta.40` and exposes them, with Compose,
+- The library depends on SDK `6.0.0-beta.43` and Map `6.0.0-beta.40` and exposes them, with Compose,
   as `api` dependencies. The host app needs no dependency on them. A host app that also declares
   these artifacts must use the same versions.
 - The library uses `com.airbnb.android:lottie-compose` for the lift and stairs animations
@@ -566,6 +566,36 @@ scope.launch { ProximiMapView.prepare(context, sdk) }
 The first view then opens without that work; the map library's own read of the features waits behind
 it otherwise.
 
+### Geofence exits on the host app's SDK
+
+`ProximiMapView` and `ProximiExploreView` run on the host app's SDK, so the geofence values that
+`ProximiMap` sets do not reach it. For GAD the host sets them in its own `ProximiioConfiguration`
+(SDK 6.0.0-beta.43; Annina and DCT, 2026-12-02):
+
+- `geofenceCircleExitTolerance = 0.0` and `geofencePolygonExitToleranceMeters = 0.0`: no distance
+  band. An entered geofence exits when the position leaves it, not 20 % of the radius or 2 m later.
+  The SDK's defaults are 0.2 and 2.0.
+- `geofenceExitDelay = 5.0`: the exit comes 5 s after the position left the geofence, as in
+  `ProximiMap`. The SDK's default is 3 s.
+
+With the helper, which takes the values from `GadSettings`:
+
+```kotlin
+val configuration = ProximiioConfiguration.relayOnly(token = token).withGadGeofencing()
+```
+
+By hand:
+
+```kotlin
+val configuration = ProximiioConfiguration.relayOnly(token = token).copy(
+    geofenceExitDelay = 5.0,
+    geofenceCircleExitTolerance = 0.0,
+    geofencePolygonExitToleranceMeters = 0.0,
+)
+```
+
+Privacy zones keep the SDK's band whatever these are. The values reach the SDK when it starts.
+
 ## Screens
 
 `ProximiMapHost(map, modifier, content)` shows the screen `open(screen)` asks for over `content`, the
@@ -923,6 +953,8 @@ val configuration = GadConfiguration(
 | `amenityArrivalMinimumMeters`, `amenityArrivalMaximumMeters`, `amenityArrivalDwell` | 5 m, 10 m, 5 s | An amenity is reached within 2.5 × the position accuracy, within these bounds, for this time. |
 | `geofenceExitDelay` | 5 s | Time the position stays outside an entered geofence before the SDK reports the exit; a privacy zone uses `privacyZoneExitDelay` when it is set. A position back inside within it reports nothing. `ProximiMap` sets it in the SDK it starts; `ProximiMapView` runs on the host app's SDK and its `ProximiioConfiguration.geofenceExitDelay` (SDK default 3 s). |
 | `privacyZoneExitDelay` | 1 s | Time the position stays outside an entered privacy zone before the SDK reports its exit. The first position after the zone comes then. `null`: `geofenceExitDelay`. `ProximiMap` sets it; `ProximiMapView` runs on the host app's SDK and its `ProximiioConfiguration.privacyZoneExitDelay` (SDK default `null`). |
+| `geofenceCircleExitTolerance` | 0 | How far beyond an entered circle geofence, as a fraction of its radius, the position must be before the exit counts (SDK default 0.2). 0: no band. Privacy zones keep the SDK's band. Under `ProximiMapView` the host sets it on its own SDK, see "Geofence exits on the host app's SDK". |
+| `geofencePolygonExitToleranceMeters` | 0 m | How far beyond an entered polygon geofence, in metres, the position must be before the exit counts (SDK default 2 m). 0: no band. Privacy zones keep the SDK's band. |
 | `positionBarriers` | the SDK's `BarrierConfiguration()` | How walls drawn as barrier features stop a position that jumps through them: on, 10 positions on a floor before any is stopped, 2 m/s walking speed, 0.4 m from the wall, the newest position accepted again after 10 stopped positions over 5 s. No effect in a venue without barriers. `ProximiMap` sets it; `ProximiMapView` runs on the host app's SDK and its `ProximiioConfiguration.positioning.barriers` (the same defaults). |
 | `stopNearbyMeters` | 5 m | The distance of `ProximiMapEvent.StopNearby`. |
 | `galleryNearbyMeters` | 5 m | The distance of `ProximiMapEvent.GalleryNearby`, from an entrance of the gallery, or from the gallery's POI when it has no entrance POI. |
@@ -1224,7 +1256,8 @@ passes the SDK's journey validation. `gad.listJourneys` logs the current list.
 | `@_spi(GADApp) ProximiMap.sdk`, `wristbandBindingStates()` | `@ProximiGadAppApi` `sdk`, `wristbandBindingStates()`, `postNotification(…)` | The Proximi GAD app posts its notifications on the library's channel `alerts`. |
 | `onNavigator`: the previous navigator's `events` streams finish | The previous navigator's `events` flow never completes | The host app cancels its collection. A recreated activity keeps the navigator and does not call `onNavigator` again. |
 | `ProximiJourney(kind:journey:)` | `ProximiJourney.ofJourney(journey, kind)` | |
-| SDK 6.0.0-beta.76 and Map 6.0.0-beta.69 | SDK 6.0.0-beta.42 and Map 6.0.0-beta.40 | The same SDK and Map changes on both platforms (iOS Map 6.0.0-beta.69 only re-pins its SDK), also the feature revalidation of iOS SDK 6.0.0-beta.76 (Android SDK 6.0.0-beta.42), also the network changes of iOS SDK 6.0.0-beta.73 (Android SDK 6.0.0-beta.40) and the WebSocket transport of iOS SDK 6.0.0-beta.75 (Android SDK 6.0.0-beta.41). The SDK's database cannot go back to an older SDK. |
+| `ProximiioConfiguration.withGADGeofencing(_:)` | `ProximiioConfiguration.withGadGeofencing(settings)` | |
+| SDK 6.0.0-beta.77 and Map 6.0.0-beta.70 | SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 | The same SDK and Map changes on both platforms (iOS Map 6.0.0-beta.70 only re-pins its SDK), also the geofence exit tolerances of iOS SDK 6.0.0-beta.77 (Android SDK 6.0.0-beta.43), the feature revalidation of iOS SDK 6.0.0-beta.76 (Android SDK 6.0.0-beta.42), also the network changes of iOS SDK 6.0.0-beta.73 (Android SDK 6.0.0-beta.40) and the WebSocket transport of iOS SDK 6.0.0-beta.75 (Android SDK 6.0.0-beta.41). The SDK's database cannot go back to an older SDK. |
 
 ## Tests
 
@@ -1258,7 +1291,22 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.81.1.
+The port of iOS 1.82.0 (Metis K-59). SDK 6.0.0-beta.43; the Map stays at 6.0.0-beta.40.
+
+- **Breaking:** the library depends on SDK `6.0.0-beta.43` (was `6.0.0-beta.42`). A host app that declares the SDK
+  itself moves to the same version. No source or binary change: the SDK adds
+  `ProximiioConfiguration.geofenceCircleExitTolerance` and `geofencePolygonExitToleranceMeters`, declared last, with
+  the beta.42 constructor and `copy` kept.
+- **Visible:** geofence exits have no distance band (Annina and DCT, 2026-12-02). An entered geofence exits 5 s after
+  the position leaves it; before, the position had to be 20 % of a circle's radius or 2 m beyond a polygon. 74 of the
+  83 artwork polygons lie within 2 m of another one, so the exit of an artwork came late or never. New
+  `GadSettings.geofenceCircleExitTolerance` and `geofencePolygonExitToleranceMeters`, both 0; `geofenceExitDelay`
+  stays 5 s. Privacy zones keep the SDK's band.
+- **New:** `ProximiioConfiguration.withGadGeofencing(settings)` returns the configuration with the exit delay and both
+  tolerances of the settings. `ProximiMap` starts its SDK with it.
+- **Host app with `ProximiMapView` or `ProximiExploreView`:** the views run on the host's SDK, so set the values there, with
+  `withGadGeofencing()` or by hand. "Geofence exits on the host app's SDK" has both forms. Without it the host keeps the
+  SDK's band (20 %, 2 m) and its own exit delay (SDK default 3 s).
 
 ### [1.81.1] — 2026-12-02
 

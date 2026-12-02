@@ -36,6 +36,19 @@ class VenueServiceConfigurationTest {
         assertEquals(0.0, VenueService.configuration(noDelay, ProximiioServiceOptions()).geofenceExitDelay)
     }
 
+    /** Metis K-59 (Annina and DCT, 2026-12-02): no geofence exit band for GAD; the exit delay stays 5 s. */
+    @Test
+    fun theGeofenceExitBandFollowsTheSettings() {
+        val gad = VenueService.configuration(backend, ProximiioServiceOptions())
+        assertEquals(0.0, gad.geofenceCircleExitTolerance)
+        assertEquals(0.0, gad.geofencePolygonExitToleranceMeters)
+        assertEquals(5.0, gad.geofenceExitDelay)
+        val band = backend.copy(settings = GadSettings(geofenceCircleExitTolerance = 0.2, geofencePolygonExitToleranceMeters = 2.0))
+        val configuration = VenueService.configuration(band, ProximiioServiceOptions())
+        assertEquals(0.2, configuration.geofenceCircleExitTolerance)
+        assertEquals(2.0, configuration.geofencePolygonExitToleranceMeters)
+    }
+
     /** iOS 1.79.0: the library keeps the revalidation; a host with a verified audit feed turns it off. */
     @Test
     fun theFeatureRevalidationFollowsTheSettings() {
