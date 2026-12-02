@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.80.0")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.81.0")
 }
 ```
 
@@ -62,7 +62,7 @@ a tag, for example at `gadkit`:
 
 ```
 git submodule add https://github.com/proximiio/proximiio-gadkit-android.git gadkit
-git -C gadkit checkout 1.80.0
+git -C gadkit checkout 1.81.0
 ```
 
 Add `includeBuild("gadkit")` to `settings.gradle.kts` and depend on the library without a version.
@@ -1258,7 +1258,12 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-The port of iOS 1.81.0 (Metis K-55).
+No changes since 1.81.0.
+
+### [1.81.0] — 2026-12-02
+
+The port of iOS 1.81.0 (Metis K-55). The SDK and the Map stay at 6.0.0-beta.42 and 6.0.0-beta.40. A host app on
+1.79.0 that moves straight to 1.81.0 also takes the `onPlayVideo` change of 1.80.0.
 
 - **Visible:** the "AR" badge of the journey list and the stop card follows `metadata.has_ar_experience`
   only, the field Nagarro's system sends on every artwork (DCT and the operator, 2026-12-02). The library
