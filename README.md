@@ -1291,7 +1291,9 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.82.1.
+- **Visible:** a place picked on the Explore Museum map shows its dot and the line to the card, without its title under
+  the dot. The card above shows the title (the operator, 2 December, after Annina's test of 1.82.1). No change in the
+  host app.
 
 ### [1.82.1] — 2026-12-02
 
