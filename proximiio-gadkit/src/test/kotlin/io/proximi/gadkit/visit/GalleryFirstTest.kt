@@ -98,6 +98,27 @@ class GalleryFirstRoutingTest {
         assertTrue(io.proximi.gadkit.GadSettings.STANDARD.ordersFromVisitorGallery)
     }
 
+    /**
+     * Field test r8, 2026-11-27 (Metis T-2018, K-61): the host app's journey made Siknure Series 2 in 103
+     * the next stop while the visitor stood in 101 with Al Watan still to visit. After a host journey the
+     * stops ahead are ordered from the visitor's gallery, as after a visit; with nothing left to visit
+     * in 101 the host's order stays.
+     */
+    @Test
+    fun aHostJourneyThatLeavesAGalleryWithArtworksToVisitIsOrderedAgain() {
+        val siknure = MapCoordinate(5.5, 5.5)
+        val gallery103 = GalleryDestination(
+            Gallery("103", "103 Storytelling", 3.0, listOf(Coordinate(5.0, 5.0), Coordinate(5.0, 6.0), Coordinate(6.0, 6.0), Coordinate(6.0, 5.0))),
+            entry = Coordinate(5.9, 5.9),
+            placeId = "poi-103",
+        )
+        val galleries = mapOf(GalleryFirstRouting.Key(artwork) to destination, GalleryFirstRouting.Key(siknure) to gallery103)
+        // Al Watan (artwork) is pending in the visitor's gallery; the host's next stop is in 103.
+        assertTrue(GalleryFirstRouting.isInGalleryOfLaterArtwork(inside, 3.0, siknure, listOf(artwork), galleries))
+        // Nothing pending in the visitor's gallery: the host's order stays.
+        assertFalse(GalleryFirstRouting.isInGalleryOfLaterArtwork(inside, 3.0, siknure, emptyList(), galleries))
+    }
+
     @Test
     fun aLegFromOutsideTheGalleryEndsAtTheGallery() {
         assertEquals(destination, GalleryFirstRouting.gallery(outside, 3.0, artwork, state()))

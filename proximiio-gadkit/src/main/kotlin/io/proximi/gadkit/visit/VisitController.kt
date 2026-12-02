@@ -1368,6 +1368,12 @@ internal class VisitController(
      * navigator merges it with the list it got last and its own stops: a detour stays, and a step the
      * navigator has already made stays. The navigator was created with the host app's list, so the
      * first call merges against it.
+     *
+     * Then the stops ahead are ordered from the visitor's gallery, as after a visit
+     * ([orderFromTheVisitorsGallery]): a host journey that marks the current artwork visited, or echoes
+     * an older order right after `ProximiMapView`'s write, otherwise sent the visitor out of a gallery
+     * with artworks still to visit (field test r8, 2026-11-27; Metis T-2018, K-61). Inside the same
+     * [holdingLegEvents], so the host app gets one next stop.
      */
     private suspend fun performApply(target: CoreJourney) {
         // The artworks the host app marks visited with this journey (iOS 1.41.0).
@@ -1384,6 +1390,7 @@ internal class VisitController(
                 FieldLog.log("artwork visited (the host app): $id")
                 onArtworkVisited?.invoke(stop, ArtworkVisitCause.APP)
             }
+            if (taken) orderFromTheVisitorsGallery()
         }
         FieldLog.log("journey applied · ${target.stops.size} stops · ${if (taken) "taken" else "not taken: two stops with one id"}")
     }

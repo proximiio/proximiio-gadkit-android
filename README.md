@@ -1258,7 +1258,16 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.81.0.
+The r8 fix of the field test (Metis K-61; operator, 2026-12-02). SDK and Map unchanged.
+
+- **Visible:** after the host app's journey is applied on the open screen (`ProximiMapView`), the stops ahead are
+  ordered from the visitor's gallery, as after a visit. Before, a host journey that marked the current artwork visited,
+  or echoed an older order right after the view's write, sent the visitor to an artwork in another gallery while their
+  gallery still had artworks to visit. Field test 27 November: in 101 with Al Watan still to visit, the next stop
+  became Siknure Series 2 in 103. In 8 days of production logs, 18 of 135 host journeys did this. The order changes only
+  when `ordersFromVisitorGallery` is on, there is no detour or arrival, and the visitor stands in the gallery of a later
+  artwork while the next stop is in another gallery. The host app gets one `nextStop`, the gallery one. No change in
+  the host app.
 
 ### [1.81.0] — 2026-12-02
 
