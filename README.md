@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.81.0")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.81.1")
 }
 ```
 
@@ -62,7 +62,7 @@ a tag, for example at `gadkit`:
 
 ```
 git submodule add https://github.com/proximiio/proximiio-gadkit-android.git gadkit
-git -C gadkit checkout 1.81.0
+git -C gadkit checkout 1.81.1
 ```
 
 Add `includeBuild("gadkit")` to `settings.gradle.kts` and depend on the library without a version.
@@ -1258,7 +1258,12 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-The r8 fix of the field test (Metis K-61; operator, 2026-12-02). SDK and Map unchanged.
+No changes since 1.81.1.
+
+### [1.81.1] — 2026-12-02
+
+The port of iOS 1.81.1: the r8 fix of the field test (Metis K-61; operator, 2026-12-02). SDK 6.0.0-beta.42 and Map
+6.0.0-beta.40 unchanged.
 
 - **Visible:** after the host app's journey is applied on the open screen (`ProximiMapView`), the stops ahead are
   ordered from the visitor's gallery, as after a visit. Before, a host journey that marked the current artwork visited,
