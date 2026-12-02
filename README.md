@@ -1291,7 +1291,12 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.82.0.
+The port of iOS 1.82.1 (Metis T-2023).
+
+- **Visible:** in Arabic, the title under the dot of a place picked on the Explore Museum map sits under the dot again.
+  The map does not mirror in Arabic, but the title was placed in the app's direction, so it showed on the mirrored side
+  of the dot, about the dot's distance from the screen's centre. The dot and the line were in the right place. The
+  card above keeps the app's direction. No change in the host app.
 
 ### [1.82.0] — 2026-12-02
 

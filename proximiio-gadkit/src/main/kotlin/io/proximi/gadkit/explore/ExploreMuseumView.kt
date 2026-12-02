@@ -4,6 +4,7 @@ import io.proximi.map.live.ProximiioMapSession
 import androidx.compose.animation.core.animateFloatAsState
 import kotlin.time.Duration
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.withFrameNanos
 import java.util.Locale
 import io.proximi.gadkit.MeasurementLog
@@ -20,6 +21,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -108,6 +110,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -882,25 +885,33 @@ private fun ExploreCallout(
     val cardBottom = targetY - with(density) { 55.dp.toPx() }
     val ink = Palette.ink
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-            if (place.y > cardBottom) {
-                drawLine(ink, Offset(place.x, cardBottom), place, strokeWidth = 1.dp.toPx())
+        // The place's point is a map screen point, measured from the left, and the map does not mirror
+        // in Arabic. So the dot, the line and the title are placed left to right; in Arabic an `offset`
+        // in the app's direction put the title on the mirrored side of the dot (iOS 1.82.1, Metis T-2023).
+        // The card below keeps the app's direction.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+                    if (place.y > cardBottom) {
+                        drawLine(ink, Offset(place.x, cardBottom), place, strokeWidth = 1.dp.toPx())
+                    }
+                    // The black dot in a ring at 30 % with a white border.
+                    drawCircle(ink.copy(alpha = 0.3f), radius = 10.5.dp.toPx(), center = place)
+                    drawCircle(Color.White.copy(alpha = 0.7f), radius = 11.dp.toPx(), center = place, style = Stroke(width = 1.dp.toPx()))
+                    drawCircle(ink, radius = 4.135.dp.toPx(), center = place)
+                }
+                Text(
+                    item.title,
+                    Modifier
+                        .offset { IntOffset((place.x - 70.dp.toPx()).roundToInt(), (place.y + 18.dp.toPx()).roundToInt()) }
+                        .width(140.dp)
+                        .clearAndSetSemantics {},
+                    style = GadTextStyle.BodySmallBold.textStyle,
+                    color = ink,
+                    textAlign = TextAlign.Center,
+                )
             }
-            // The black dot in a ring at 30 % with a white border.
-            drawCircle(ink.copy(alpha = 0.3f), radius = 10.5.dp.toPx(), center = place)
-            drawCircle(Color.White.copy(alpha = 0.7f), radius = 11.dp.toPx(), center = place, style = Stroke(width = 1.dp.toPx()))
-            drawCircle(ink, radius = 4.135.dp.toPx(), center = place)
         }
-        Text(
-            item.title,
-            Modifier
-                .offset { IntOffset((place.x - 70.dp.toPx()).roundToInt(), (place.y + 18.dp.toPx()).roundToInt()) }
-                .width(140.dp)
-                .clearAndSetSemantics {},
-            style = GadTextStyle.BodySmallBold.textStyle,
-            color = ink,
-            textAlign = TextAlign.Center,
-        )
         Box(
             Modifier.fillMaxWidth().height(with(density) { cardBottom.coerceAtLeast(0f).toDp() }).padding(horizontal = 32.dp),
             contentAlignment = Alignment.BottomCenter,
