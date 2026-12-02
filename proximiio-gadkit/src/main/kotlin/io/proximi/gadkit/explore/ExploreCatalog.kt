@@ -44,6 +44,11 @@ internal data class ExploreItem(
     val category: String? = null,
     /** The POI's amenity, for its icon in the venue data. */
     val amenityId: String? = null,
+    /**
+     * A space's gallery id for the host app: its POI's `properties.remote_id` as stored (a GUID, or a
+     * temporary value such as `cone1`), `null` when the POI has none or an empty one.
+     */
+    val remoteId: String? = null,
 ) {
     sealed interface Kind {
         data object Space : Kind
@@ -126,7 +131,7 @@ internal data class ExploreCatalog(
                     id = poi.id, kind = ExploreItem.Kind.Space, title = destination.gallery.name,
                     lines = listOfNotNull(line), level = poi.level,
                     coordinate = destination.entry, gallery = destination.shown, category = category,
-                    amenityId = poi.amenityId,
+                    amenityId = poi.amenityId, remoteId = poi.remoteId,
                 )
             }.sortedWith(ORDER)
 

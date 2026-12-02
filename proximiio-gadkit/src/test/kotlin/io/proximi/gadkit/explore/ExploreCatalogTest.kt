@@ -34,7 +34,8 @@ class ExploreCatalogTest {
             )
             val artwork = place("art2", "Untitled", level = 2.0).copy(isArtwork = true)
             val places = listOf(
-                place("p303", "G303 Language", level = 3.0, amenity = THEMATIC, details = "Words and signs"),
+                place("p303", "G303 Language", level = 3.0, amenity = THEMATIC, details = "Words and signs")
+                    .copy(remoteId = "e1a3b2a6-2e71-5d0e-b032-6a9ac310727e"),
                 place("p202", "G202 Yayoi Kusama", level = 2.0, amenity = SINGLE),
                 highlight, artwork,
                 place("cafe", "Café", level = 0.0, amenity = "org:cafe").copy(amenityKind = AmenityKind.CAFE),
@@ -57,6 +58,13 @@ class ExploreCatalogTest {
         assertEquals(listOf(listOf("Single Artist Gallery"), listOf("Words and signs")), spaces.map { it.lines })
         assertEquals("p202", spaces.first().id)
         assertEquals("g202", spaces.first().gallery?.id)
+    }
+
+    @Test
+    fun aSpaceCarriesTheRemoteIdOfItsPoi() {
+        // The gallery GUID for the host app's video (operator, 2026-12-02, Metis T-2006).
+        assertEquals(listOf(null, "e1a3b2a6-2e71-5d0e-b032-6a9ac310727e"), catalog.spaces.map { it.remoteId })
+        assertEquals(listOf(null), catalog.highlights.map { it.remoteId })
     }
 
     @Test

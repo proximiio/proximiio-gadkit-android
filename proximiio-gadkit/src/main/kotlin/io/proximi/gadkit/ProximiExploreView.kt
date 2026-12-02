@@ -33,15 +33,19 @@ import io.proximi.sdk.Proximiio
  * @param sdk the host app's SDK, started. The view reads the venue data the SDK holds and follows its
  *   `venueDataChanges()`.
  * @param settings the zoom range and the map's loading timeout. The view reads them when it opens.
- * @param onPlayVideo called with a gallery's POI id (`id`) when the visitor taps "Play video" on that
- *   gallery's card. `null` hides the button. The host app plays the video. iOS 1.77.0.
+ * @param onPlayVideo called when the visitor taps "Play video" on a gallery's card, with two values.
+ *   `galleryRemoteId` is the gallery's id for the host app: its POI's `properties.remote_id` as
+ *   stored, a GUID or a temporary value such as `cone1`, and `null` when the POI has none or an empty
+ *   one. It is never the POI id. `poiId` is the gallery's POI id, `<organisation id>:<feature id>`.
+ *   Before 1.80.0 the function took one value, the POI id. `null` hides the button. The host app
+ *   plays the video. iOS 1.77.0 and 1.80.0.
  */
 @Composable
 public fun ProximiExploreView(
     sdk: Proximiio,
     modifier: Modifier = Modifier,
     settings: GadSettings = GadSettings.STANDARD,
-    onPlayVideo: ((String) -> Unit)? = null,
+    onPlayVideo: ((galleryRemoteId: String?, poiId: String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current

@@ -775,6 +775,21 @@ ProximiExploreView(sdk, Modifier.fillMaxSize())       // settings: GadSettings, 
 not start, stop or configure the SDK and reports no event. It reads `settings` (the zoom range and
 the map's loading timeout) when it opens.
 
+To show a "Play video" button on each gallery's card, pass `onPlayVideo`. The host app plays the
+video:
+
+```kotlin
+ProximiExploreView(sdk, Modifier.fillMaxSize(), onPlayVideo = { galleryRemoteId, poiId ->
+    // galleryRemoteId: the gallery's id (its POI's remote_id), or null when the gallery has none.
+    // poiId: the gallery's POI id, "<organisation id>:<feature id>". It is not the gallery's id.
+})
+```
+
+`galleryRemoteId` is the gallery POI's `properties.remote_id` as the venue data stores it: a GUID, or
+a temporary value such as `cone1` or `placeholder3` until the data has the GUID. It is `null` when the
+POI has no `remote_id` or an empty one; the library never puts the POI id there. Without
+`onPlayVideo` (`null`, the default) the cards have no button.
+
 The visitor is not at the museum there: the map has no position dot, no route, and its camera does
 not follow.
 
@@ -1204,7 +1219,7 @@ passes the SDK's journey validation. `gad.listJourneys` logs the current list.
 | `FieldLog.startUploading(binding:interval:)`, `stopUploading()` | `FieldLog.startUploading(context, binding, interval)`, `stopUploading()` | |
 | `ProximiMapView(sdk:journey:…)` with `Binding<ProximiJourney>` | `ProximiMapView(sdk, journey, onJourneyChange, …)` | Compose state hoisting: the host app passes the journey and takes the view's changes in `onJourneyChange`. |
 | `ProximiMapView.Options` (`OptionSet`, `.all`) | `Set<ProximiMapView.Option>` (`Option.ALL`) | `.liveActivity` is `JOURNEY_NOTIFICATION`. |
-| `ProximiExploreView(sdk:settings:onPlayVideo:)` | `ProximiExploreView(sdk, modifier, settings, onPlayVideo)` | `onPlayVideo` gets the gallery's POI id; `nil` / `null` hides the button. |
+| `ProximiExploreView(sdk:settings:onPlayVideo:)` | `ProximiExploreView(sdk, modifier, settings, onPlayVideo)` | `onPlayVideo` gets the gallery's `remote_id` (`nil` / `null` when it has none) and its POI id; `nil` / `null` for the function hides the button. |
 | `ProximiJourney(kind:artworks:)`, `Codable` | `ProximiJourney.ofArtworks(artworks, kind)`, `toJson()`, `fromJson(text)` | Same JSON. |
 | `@_spi(GADApp) ProximiMap.sdk`, `wristbandBindingStates()` | `@ProximiGadAppApi` `sdk`, `wristbandBindingStates()`, `postNotification(…)` | The Proximi GAD app posts its notifications on the library's channel `alerts`. |
 | `onNavigator`: the previous navigator's `events` streams finish | The previous navigator's `events` flow never completes | The host app cancels its collection. A recreated activity keeps the navigator and does not call `onNavigator` again. |
@@ -1243,7 +1258,19 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.79.0.
+The port of iOS 1.80.0 (Metis T-2006).
+
+- **BREAKING:** `ProximiExploreView`'s `onPlayVideo` takes two values: `(galleryRemoteId: String?,
+  poiId: String)`. Before, it took one value, the gallery's POI id, which is not the gallery's id.
+  - `galleryRemoteId` is the gallery POI's `properties.remote_id` as stored: its GUID, or a temporary
+    value such as `cone1` or `placeholder3` until the venue data has the GUID. It is `null` when the
+    POI has no `remote_id` or an empty one. It is never the POI id.
+  - `poiId` is the POI id the function got before, `<organisation id>:<feature id>`.
+  - To change: replace `onPlayVideo = { poiId -> play(poiId) }` with
+    `onPlayVideo = { galleryRemoteId, poiId -> play(galleryRemoteId) }`, and decide what the app does
+    for a gallery with `null`. A host app built against 1.79.0 does not compile until then.
+- Field log: the tap line is `explore: play video · remote_id <value, or none> · poi <id>` (was
+  `explore: play video · poi <id>`).
 
 ### [1.79.0] — 2026-12-01
 

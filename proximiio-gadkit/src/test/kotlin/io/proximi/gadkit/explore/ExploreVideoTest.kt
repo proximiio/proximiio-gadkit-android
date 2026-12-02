@@ -7,31 +7,53 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** The "Play video" button of the Explore map and the shorter list panel (iOS 1.77.0). */
+/** The "Play video" button of the Explore map (iOS 1.77.0, the value since 1.80.0) and the shorter list panel (iOS 1.77.0). */
 class ExploreVideoTest {
-    private fun item(kind: ExploreItem.Kind) = ExploreItem(
-        id = "poi-102", kind = kind, title = "102", lines = emptyList(), level = 1.0, coordinate = Coordinate(24.54, 54.40),
+    private fun item(kind: ExploreItem.Kind, remoteId: String? = "e1a3b2a6-2e71-5d0e-b032-6a9ac310727e") = ExploreItem(
+        id = "org:poi-105", kind = kind, title = "105 Abstractions", lines = emptyList(), level = 1.0,
+        coordinate = Coordinate(24.54, 54.40), remoteId = remoteId,
     )
 
     @Test
-    fun aGalleryCardPassesItsPoiIdWhenTheHostSetsTheAction() {
-        assertEquals("poi-102", ExploreVideo.poiId(item(ExploreItem.Kind.Space), hasAction = true))
+    fun aGalleryCardPassesTheRemoteIdOfItsPoi() {
+        // Operator, 2026-12-02 (Metis T-2006): the gallery's GUID, not its POI id.
+        val video = ExploreVideo.video(item(ExploreItem.Kind.Space), hasAction = true)
+        assertEquals("e1a3b2a6-2e71-5d0e-b032-6a9ac310727e", video?.galleryRemoteId)
+        assertEquals("org:poi-105", video?.poiId)
+    }
+
+    @Test
+    fun aTemporaryRemoteIdIsPassedAsStored() {
+        assertEquals("cone1", ExploreVideo.video(item(ExploreItem.Kind.Space, remoteId = "cone1"), hasAction = true)?.galleryRemoteId)
+    }
+
+    @Test
+    fun aGalleryWithoutARemoteIdPassesNullAndNeverItsPoiId() {
+        for (remoteId in listOf(null, "")) {
+            val video = ExploreVideo.video(item(ExploreItem.Kind.Space, remoteId = remoteId), hasAction = true)
+            assertNull(video?.galleryRemoteId)
+            assertEquals("org:poi-105", video?.poiId)
+        }
     }
 
     @Test
     fun noButtonWithoutTheAction() {
-        assertNull(ExploreVideo.poiId(item(ExploreItem.Kind.Space), hasAction = false))
+        assertNull(ExploreVideo.video(item(ExploreItem.Kind.Space), hasAction = false))
     }
 
     @Test
     fun noButtonOnAHighlightOrAnAmenity() {
-        assertNull(ExploreVideo.poiId(item(ExploreItem.Kind.Highlight), hasAction = true))
-        assertNull(ExploreVideo.poiId(item(ExploreItem.Kind.Amenity(AmenityKind.CAFE)), hasAction = true))
+        assertNull(ExploreVideo.video(item(ExploreItem.Kind.Highlight), hasAction = true))
+        assertNull(ExploreVideo.video(item(ExploreItem.Kind.Amenity(AmenityKind.CAFE)), hasAction = true))
     }
 
     @Test
-    fun theTapIsLoggedWithTheTextOfIos() {
-        assertEquals("explore: play video · poi poi-102", ExploreVideo.logLine("poi-102"))
+    fun theTapIsLoggedWithBothValues() {
+        assertEquals(
+            "explore: play video · remote_id e1a3b2a6-2e71-5d0e-b032-6a9ac310727e · poi org:poi-105",
+            ExploreVideo.logLine(ExploreVideo.Video("e1a3b2a6-2e71-5d0e-b032-6a9ac310727e", "org:poi-105")),
+        )
+        assertEquals("explore: play video · remote_id none · poi org:poi-105", ExploreVideo.logLine(ExploreVideo.Video(null, "org:poi-105")))
     }
 
     @Test

@@ -185,7 +185,7 @@ internal sealed interface ExplorePanel {
  * have no content in the app (DAILY-CALL N14).
  */
 @Composable
-internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifier, onPlayVideo: ((String) -> Unit)? = null) {
+internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifier, onPlayVideo: ((galleryRemoteId: String?, poiId: String) -> Unit)? = null) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val language = MapLanguage.forAppLanguage(LocalConfiguration.current.locales[0]?.language)
@@ -873,7 +873,7 @@ private fun ExploreCallout(
     mapSize: IntSize,
     point: Offset?,
     /** Shows a "Play video" button on a gallery's card when set (from [io.proximi.gadkit.ProximiExploreView]). */
-    onPlayVideo: ((String) -> Unit)?,
+    onPlayVideo: ((galleryRemoteId: String?, poiId: String) -> Unit)?,
     onClose: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -915,10 +915,10 @@ private fun ExploreCallout(
  * gallery's card has a "Play video" button when [onPlayVideo] is set (Nagarro, 2026-11-30; iOS 1.77.0).
  */
 @Composable
-private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onPlayVideo: ((String) -> Unit)?, onClose: () -> Unit) {
+private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onPlayVideo: ((galleryRemoteId: String?, poiId: String) -> Unit)?, onClose: () -> Unit) {
     val close = stringResource(R.string.close)
-    // The gallery's POI id; the host app maps it to the video (Nagarro, 2026-11-30: `poi_id`).
-    val videoPoiId = ExploreVideo.poiId(item, hasAction = onPlayVideo != null)
+    // The gallery's `remote_id` (its GUID for the host app) and its POI id (operator, 2026-12-02, Metis T-2006).
+    val video = ExploreVideo.video(item, hasAction = onPlayVideo != null)
     Box(
         Modifier
             .fillMaxWidth()
@@ -937,9 +937,9 @@ private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onPl
                 ExploreText(item, Modifier.weight(1f), isCard = true)
                 Text(GuidanceText.floorLabel(item.level), style = GadTextStyle.BodyBold.textStyle, color = Palette.ink)
             }
-            if (videoPoiId != null) PlayVideoButton(onClick = {
-                FieldLog.log(ExploreVideo.logLine(videoPoiId))
-                onPlayVideo?.invoke(videoPoiId)
+            if (video != null) PlayVideoButton(onClick = {
+                FieldLog.log(ExploreVideo.logLine(video))
+                onPlayVideo?.invoke(video.galleryRemoteId, video.poiId)
             })
         }
         Box(
@@ -955,13 +955,26 @@ private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onPl
     }
 }
 
-/** The "Play video" button of a gallery's card (`ProximiExploreView`'s `onPlayVideo`), as iOS 1.77.0. Pure parts covered by tests. */
+/**
+ * The "Play video" button of a gallery's card (`ProximiExploreView`'s `onPlayVideo`), as iOS 1.77.0.
+ * Since 1.80.0 the button passes the gallery's `remote_id` first and its POI id second; before, only
+ * the POI id (operator, 2026-12-02, Metis T-2006). Pure parts covered by tests.
+ */
 internal object ExploreVideo {
-    /** The POI id the button passes: the item's id for a gallery while an action is set, else `null` (no button). */
-    fun poiId(item: ExploreItem, hasAction: Boolean): String? = item.id.takeIf { hasAction && item.kind == ExploreItem.Kind.Space }
+    /** The two values a tap passes to the host app. */
+    data class Video(
+        /** The gallery POI's `remote_id` as stored, `null` when it has none or an empty one. Never the POI id. */
+        val galleryRemoteId: String?,
+        /** The gallery's POI id, `<organisation id>:<feature id>`. */
+        val poiId: String,
+    )
 
-    /** The field log line of a tap, the text of iOS 1.77.0. */
-    fun logLine(poiId: String): String = "explore: play video · poi $poiId"
+    /** The button of [item]: a gallery's while an action is set, else `null` (no button). */
+    fun video(item: ExploreItem, hasAction: Boolean): Video? =
+        if (hasAction && item.kind == ExploreItem.Kind.Space) Video(item.remoteId?.takeIf { it.isNotEmpty() }, item.id) else null
+
+    /** The field log line of a tap, the text of iOS 1.80.0: `none` when the gallery has no `remote_id`. */
+    fun logLine(video: Video): String = "explore: play video · remote_id ${video.galleryRemoteId ?: "none"} · poi ${video.poiId}"
 }
 
 /** A full-width dark button with a play glyph and "Play video", 44 dp high. */
