@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.79.0")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.80.0")
 }
 ```
 
@@ -62,7 +62,7 @@ a tag, for example at `gadkit`:
 
 ```
 git submodule add https://github.com/proximiio/proximiio-gadkit-android.git gadkit
-git -C gadkit checkout 1.79.0
+git -C gadkit checkout 1.80.0
 ```
 
 Add `includeBuild("gadkit")` to `settings.gradle.kts` and depend on the library without a version.
@@ -1258,7 +1258,11 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-The port of iOS 1.80.0 (Metis T-2006).
+No changes since 1.80.0.
+
+### [1.80.0] — 2026-12-02
+
+The port of iOS 1.80.0 (Metis T-2006). The SDK and the Map stay at 6.0.0-beta.42 and 6.0.0-beta.40.
 
 - **BREAKING:** `ProximiExploreView`'s `onPlayVideo` takes two values: `(galleryRemoteId: String?,
   poiId: String)`. Before, it took one value, the gallery's POI id, which is not the gallery's id.
