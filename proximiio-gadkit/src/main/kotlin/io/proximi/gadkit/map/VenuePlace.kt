@@ -43,7 +43,11 @@ internal data class VenuePlace(
     val isArtwork: Boolean = false,
     /** `metadata.artist_name`: a string, or an i18n object like `title_i18n`. The journey list shows it under the title. */
     val artist: String? = null,
-    /** `metadata.augmented_reality` or `metadata.has_ar`: the journey list and the stop card show "AR". */
+    /**
+     * `metadata.has_ar_experience`, the field Nagarro's system sends on every artwork: the journey list and
+     * the stop card show "AR". `augmented_reality` and `has_ar` are not read since 1.81.0 (DCT and the
+     * operator, 2026-12-02, Metis K-55).
+     */
     val hasAR: Boolean = false,
     /** `metadata.audio` or `metadata.has_audio`: the journey list and the stop card show a note. */
     val hasAudio: Boolean = false,
@@ -113,9 +117,11 @@ internal data class VenuePlace(
                 remoteId = text(properties?.get("remote_id")),
                 isArtwork = isArtwork(text(properties?.get("amenity")), properties?.get("metadata"), text(properties?.get("remote_id"))),
                 artist = metadata?.let { localized(it["artist_name"], language) ?: text(it["artist_name"]) },
-                // The editor's keys since 2026-10-15 are `augmented_reality` and `audio` with the value
-                // "enabled" (PM, Monday "Augmented Reality and Audio symbols").
-                hasAR = flag(metadata?.get("augmented_reality")) || flag(metadata?.get("has_ar")),
+                // AR follows `has_ar_experience` only (DCT and the operator, 2026-12-02, Metis K-55). The
+                // editor's `augmented_reality` and the derived `has_ar` gave AR to artworks the editor had
+                // disabled. Audio keeps the editor's `audio` with the value "enabled" (PM, Monday "Augmented
+                // Reality and Audio symbols").
+                hasAR = flag(metadata?.get("has_ar_experience")),
                 hasAudio = flag(metadata?.get("audio")) || flag(metadata?.get("has_audio")),
                 galleryId = text(metadata?.get("gallery_id")),
                 placeId = text(properties?.get("place_id")),

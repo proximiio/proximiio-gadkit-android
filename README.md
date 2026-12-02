@@ -1006,7 +1006,7 @@ the artwork.
 | Key | Value | Shows |
 |---|---|---|
 | `artist_name` | String, or an i18n object like `title_i18n` | The artist under the title. |
-| `augmented_reality` or `has_ar` | `"enabled"`, `true`, `"true"` or a non-zero number | "AR". |
+| `has_ar_experience` | `true`, `"true"`, `"enabled"` or a non-zero number | "AR". Since 1.81.0 the only AR key: `augmented_reality` and `has_ar` are not read. |
 | `audio` or `has_audio` | `"enabled"`, `true`, `"true"` or a non-zero number | A note. |
 | `gallery_id` | The `remote_id` of a gallery POI | The stop's gallery header, and gallery first. |
 
@@ -1258,7 +1258,14 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.80.0.
+The port of iOS 1.81.0 (Metis K-55).
+
+- **Visible:** the "AR" badge of the journey list and the stop card follows `metadata.has_ar_experience`
+  only, the field Nagarro's system sends on every artwork (DCT and the operator, 2026-12-02). The library
+  no longer reads `augmented_reality` (set in the map editor) or `has_ar` (derived by the server). An
+  artwork with `augmented_reality: "enabled"` and `has_ar_experience` false or missing shows no AR; before,
+  it showed AR. The values are the same as before: `true`, `"true"`, `"enabled"` or a non-zero number.
+  No change in the host app.
 
 ### [1.80.0] — 2026-12-02
 

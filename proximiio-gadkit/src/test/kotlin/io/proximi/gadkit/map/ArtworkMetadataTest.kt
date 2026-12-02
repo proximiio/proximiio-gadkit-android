@@ -29,7 +29,7 @@ class ArtworkMetadataTest {
 
     @Test
     fun readsArtistAndBadges() {
-        val place = place(mapOf("artist_name" to "Lucas Samaras", "has_ar" to true, "has_audio" to "true"))
+        val place = place(mapOf("artist_name" to "Lucas Samaras", "has_ar_experience" to true, "has_audio" to "true"))
         assertEquals("Lucas Samaras", place.artist)
         assertTrue(place.hasAR)
         assertTrue(place.hasAudio)
@@ -42,11 +42,26 @@ class ArtworkMetadataTest {
     }
 
     @Test
-    fun readsTheEditorKeysForTheBadges() {
+    fun readsTheEditorKeyForTheAudioBadge() {
         // Tongari-kun 01c4cf17 in the GAD data, 2026-10-15.
-        val place = place(mapOf("status" to "draft", "augmented_reality" to "enabled", "audio" to "enabled"))
-        assertTrue(place.hasAR)
-        assertTrue(place.hasAudio)
+        assertTrue(place(mapOf("status" to "draft", "audio" to "enabled")).hasAudio)
+    }
+
+    @Test
+    fun arFollowsHasArExperienceOnly() {
+        // DCT and the operator, 2026-12-02 (Metis K-55).
+        assertTrue(place(mapOf("has_ar_experience" to true)).hasAR)
+        assertTrue(place(mapOf("has_ar_experience" to "true")).hasAR)
+        assertFalse(place(mapOf("has_ar_experience" to false)).hasAR)
+        assertFalse(place(mapOf("artwork_id" to "x")).hasAR)
+    }
+
+    @Test
+    fun theEditorKeyAndTheDerivedKeyGiveNoAr() {
+        // Two artworks showed AR while the editor said "disabled" (2026-12-02).
+        assertFalse(place(mapOf("augmented_reality" to "enabled", "has_ar_experience" to false)).hasAR)
+        assertFalse(place(mapOf("augmented_reality" to "enabled")).hasAR)
+        assertFalse(place(mapOf("has_ar" to true)).hasAR)
     }
 
     @Test
