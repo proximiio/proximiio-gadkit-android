@@ -38,7 +38,8 @@ import io.proximi.sdk.Proximiio
  *   stored, a GUID or a temporary value such as `cone1`, and `null` when the POI has none or an empty
  *   one. It is never the POI id. `poiId` is the gallery's POI id, `<organisation id>:<feature id>`.
  *   Before 1.80.0 the function took one value, the POI id. `null` hides the button. The host app
- *   plays the video. iOS 1.77.0 and 1.80.0.
+ *   plays the video. iOS 1.77.0 and 1.80.0. The button shows only on the card of an open gallery:
+ *   its POI has `metadata.status` "open" (the operator, 2026-12-03, Metis T-2027).
  */
 @Composable
 public fun ProximiExploreView(

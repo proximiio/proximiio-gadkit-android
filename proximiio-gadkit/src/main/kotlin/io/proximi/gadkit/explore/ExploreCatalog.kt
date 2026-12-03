@@ -22,7 +22,9 @@ import kotlin.math.roundToLong
  * - The map legend: each amenity a museum POI uses, other than artworks. Galleries are the amenities
  *   of the spaces and the amenities named "… Gallery", "… Exhibition" or "Learning …"; the others are
  *   facilities, with "Elevator" and "Stairs" when the venue has lifts or staircases
- *   (`LevelChangerPlace`, features of their own, not POIs).
+ *   (`LevelChangerPlace`, features of their own, not POIs). The legend and the spaces show each
+ *   amenity's name in the app language; the columns, the glyphs and the symbols follow its
+ *   untranslated title (the operator, 2026-12-03, Metis T-2026).
  *
  * The GAD organisation also holds the DCT office. Only the POIs with the `place_id` of the gallery
  * POIs are listed.
@@ -40,7 +42,10 @@ internal data class ExploreItem(
     val coordinate: Coordinate,
     /** A space's outline. */
     val gallery: Gallery? = null,
-    /** A space's category, the title of its POI's amenity. */
+    /**
+     * A space's category: the untranslated title of its POI's amenity, for its symbol. The lines show
+     * the amenity's name in the app language.
+     */
     val category: String? = null,
     /** The POI's amenity, for its icon in the venue data. */
     val amenityId: String? = null,
@@ -49,6 +54,8 @@ internal data class ExploreItem(
      * temporary value such as `cone1`), `null` when the POI has none or an empty one.
      */
     val remoteId: String? = null,
+    /** A space's gallery POI has `metadata.status` "open" ([VenuePlace.isOpen]): its card shows "Play video". */
+    val isOpen: Boolean = false,
 ) {
     sealed interface Kind {
         data object Space : Kind
@@ -80,8 +87,11 @@ internal data class ExploreItem(
     }
 }
 
-/** An amenity of the map legend. */
-internal data class ExploreLegendEntry(val amenityId: String, val title: String)
+/**
+ * An amenity of the map legend: [title] is its name in the app language, [kindTitle] its
+ * untranslated title, for the column and the glyph.
+ */
+internal data class ExploreLegendEntry(val amenityId: String, val title: String, val kindTitle: String = title)
 
 /** The Explore Museum lists of the museum. */
 internal data class ExploreCatalog(
@@ -105,10 +115,13 @@ internal data class ExploreCatalog(
 
     companion object {
         /**
-         * [categories] maps an amenity id to its title. [levelChangerTitles] names the venue's kinds
-         * of lift and staircase by feature type (`elevator`, `staircase`), in the app's language.
-         * [facilities] chooses and orders the Amenities list and the legend's facilities
-         * (`in_facilities`, `facilities_order`). Pure; covered by tests.
+         * [categories] maps an amenity id to its untranslated title. [levelChangerTitles] names the
+         * venue's kinds of lift and staircase by feature type (`elevator`, `staircase`), in the app's
+         * language. [facilities] chooses and orders the Amenities list and the legend's facilities
+         * (`in_facilities`, `facilities_order`). [names] maps an amenity id to its name in the app
+         * language (`VenueTitles.name`); an amenity without one shows its title. [levelChangerNames]
+         * are the venue's names of the lift and staircase kinds in the app language (keys `elevator`,
+         * `staircase`); a kind without one shows [levelChangerTitles]. Pure; covered by tests.
          */
         fun of(
             places: List<VenuePlace>,
@@ -116,6 +129,8 @@ internal data class ExploreCatalog(
             categories: Map<String, String>,
             levelChangerTitles: Map<String, String> = emptyMap(),
             facilities: AmenityListing = AmenityListing.ALL,
+            names: Map<String, String> = emptyMap(),
+            levelChangerNames: Map<String, String> = emptyMap(),
         ): ExploreCatalog {
             val byId = LinkedHashMap<String, VenuePlace>().apply { places.forEach { putIfAbsent(it.id, it) } }
             val museum = museumPlaceId(destinations, byId)
@@ -124,14 +139,14 @@ internal data class ExploreCatalog(
             val spaces = destinations.values.mapNotNull { destination ->
                 val poi = byId[destination.placeId]?.takeIf(inMuseum) ?: return@mapNotNull null
                 val category = poi.amenityId?.let { categories[it] }
-                // The POI's description, else its category (PM, Monday "Explore Museum view: gallery
-                // POI view", 2026-10-26).
-                val line = poi.details ?: category
+                // The POI's description, else its category in the app language (PM, Monday "Explore
+                // Museum view: gallery POI view", 2026-10-26).
+                val line = poi.details ?: poi.amenityId?.let { names[it] } ?: category
                 ExploreItem(
                     id = poi.id, kind = ExploreItem.Kind.Space, title = destination.gallery.name,
                     lines = listOfNotNull(line), level = poi.level,
                     coordinate = destination.entry, gallery = destination.shown, category = category,
-                    amenityId = poi.amenityId, remoteId = poi.remoteId,
+                    amenityId = poi.amenityId, remoteId = poi.remoteId, isOpen = poi.isOpen,
                 )
             }.sortedWith(ORDER)
 
@@ -155,13 +170,16 @@ internal data class ExploreCatalog(
 
             val galleryAmenities = spaces.mapNotNull { it.amenityId }.toSet()
             val used = places.filter { !it.isArtwork && inMuseum(it) }.mapNotNull { it.amenityId }.toSet()
-            val entries = used.mapNotNull { id -> categories[id]?.let { ExploreLegendEntry(id, it) } }.sortedWith(LEGEND_ORDER)
-            val isGallery = { entry: ExploreLegendEntry -> entry.amenityId in galleryAmenities || GALLERY_TITLE.containsMatchIn(entry.title) }
-            val titles = entries.map { it.title.lowercase() }.toSet()
-            // A lift or staircase entry ranks as the amenity named after its feature type.
+            val entries = used.mapNotNull { id -> categories[id]?.let { ExploreLegendEntry(id, names[id] ?: it, kindTitle = it) } }
+                .sortedWith(LEGEND_ORDER)
+            val isGallery = { entry: ExploreLegendEntry -> entry.amenityId in galleryAmenities || GALLERY_TITLE.containsMatchIn(entry.kindTitle) }
+            val kindTitles = entries.map { it.kindTitle.lowercase() }.toSet()
+            // A lift or staircase entry ranks as the amenity named after its feature type. It shows the
+            // venue's name of the kind when the data has one ([levelChangerNames]), else the library's
+            // text (T-2026, iOS 1.83.0).
             val changers = listOf("elevator", "staircase").mapNotNull { type ->
-                val title = levelChangerTitles[type]?.takeIf { it.lowercase() !in titles } ?: return@mapNotNull null
-                facilities.rankOfTitle(type)?.let { ExploreLegendEntry("level-changer-$type", title) to it }
+                val title = levelChangerTitles[type]?.takeIf { it.lowercase() !in kindTitles } ?: return@mapNotNull null
+                facilities.rankOfTitle(type)?.let { ExploreLegendEntry("level-changer-$type", levelChangerNames[type] ?: title, kindTitle = title) to it }
             }
             val ranked = entries.filterNot(isGallery).mapNotNull { entry -> facilities.rank(entry.amenityId)?.let { entry to it } }
             val legendFacilities = (ranked + changers)
@@ -187,7 +205,7 @@ internal data class ExploreCatalog(
 
         private val LEGEND_ORDER: Comparator<ExploreLegendEntry> = compareBy(StandardTitleOrder) { it.title }
 
-        /** The title of an amenity the legend counts as a gallery. */
+        /** The untranslated title of an amenity the legend counts as a gallery. */
         private val GALLERY_TITLE = Regex("gallery|exhibition|learning", RegexOption.IGNORE_CASE)
 
         private fun rounded(level: Double): Double = level.roundToLong().toDouble()

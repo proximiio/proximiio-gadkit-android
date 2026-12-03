@@ -84,4 +84,15 @@ class ArtworkMetadataTest {
         assertFalse(VenuePlace.flag(0))
         assertFalse(VenuePlace.flag(null))
     }
+
+    /** A gallery POI is open with `metadata.status` "open", trimmed, in any case (T-2027). */
+    @Test
+    fun readsTheOpenStatus() {
+        assertTrue(place(mapOf("status" to "open")).isOpen)
+        assertTrue(place(mapOf("status" to " Open ")).isOpen)
+        assertFalse(place(mapOf("status" to "closed")).isOpen)
+        assertFalse(place(mapOf("status" to "published")).isOpen)
+        assertFalse(place(mapOf("status" to true)).isOpen)
+        assertFalse(place(emptyMap()).isOpen)
+    }
 }

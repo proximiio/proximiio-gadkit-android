@@ -95,4 +95,24 @@ class VenueTitlesTest {
         )
         assertTrue(VenueTitles.translations(plain).isEmpty())
     }
+
+    /**
+     * The Explore map key names an amenity from its data in the app language: `metadata.title_i18n`
+     * in Arabic, the untagged title in English, nothing in Arabic without a translation (T-2026).
+     */
+    @Test
+    fun anAmenityIsNamedInTheAppLanguage() {
+        val learning = ProximiioAmenity(
+            id = "a-learning", title = "Learning & Engagement", category = null, icon = null, details = null,
+            metadata = JsonValue.Object(
+                mapOf("title_i18n" to JsonValue.Object(mapOf("en" to JsonValue.String("Learning & Engagement"), "ar" to JsonValue.String("التعلم والمشاركة")))),
+            ),
+            titleTranslations = emptyMap(),
+        )
+        assertEquals("التعلم والمشاركة", VenueTitles.name(learning, "ar", untaggedLanguage = "en"))
+        assertEquals("Learning & Engagement", VenueTitles.name(learning, "en", untaggedLanguage = "en"))
+        val shop = ProximiioAmenity(id = "a-shop", title = "Museum Shop")
+        assertEquals("Museum Shop", VenueTitles.name(shop, "en", untaggedLanguage = "en"))
+        assertNull(VenueTitles.name(shop, "ar", untaggedLanguage = "en"))
+    }
 }

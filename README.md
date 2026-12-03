@@ -805,8 +805,8 @@ ProximiExploreView(sdk, Modifier.fillMaxSize())       // settings: GadSettings, 
 not start, stop or configure the SDK and reports no event. It reads `settings` (the zoom range and
 the map's loading timeout) when it opens.
 
-To show a "Play video" button on each gallery's card, pass `onPlayVideo`. The host app plays the
-video:
+To show a "Play video" button on the card of each open gallery, pass `onPlayVideo`. A gallery is open
+when its POI has `metadata.status` "open". The host app plays the video:
 
 ```kotlin
 ProximiExploreView(sdk, Modifier.fillMaxSize(), onPlayVideo = { galleryRemoteId, poiId ->
@@ -1291,7 +1291,25 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.82.2.
+- **Visible:** the map key of the Explore Museum map shows every name from the amenity data in the app language. The
+  order is `title_i18n[language]`, then `metadata.title_i18n[language]`, then the untagged `title` for
+  `GadSettings.venueDataLanguage`. Until the data has a translation, an amenity shows its English title. This
+  applies to both columns of the map key and to the category line of a gallery. Before, the map key showed the
+  English title in Arabic too (the operator, 3 December, Metis T-2026).
+- **Visible:** "Elevator" and "Stairs" in the map key take the venue's name of the Elevator or Staircase amenity in
+  the app language, the same name as the map's shortcuts (`GadSettings.usesVenueAmenityTitles`). Without one, they
+  show the library's text as before.
+- The columns (galleries or facilities), the glyphs and the gallery symbols still follow the English title, so an
+  Arabic name does not move an amenity to the other column. No change in the host app. The names come from the
+  amenities' `metadata.title_i18n` in the portal.
+- **Visible:** "Play video" shows only on the card of an open gallery: its POI has `metadata.status` "open"
+  (trimmed, in any case). "closed", a missing status or any other value hides the button. A status changed in
+  the venue data shows or hides the button without a restart. Galleries stay in the lists and on the map
+  whatever their status (the operator, 3 December, Metis T-2027). No change in your code: `onPlayVideo` stays
+  as it is. On 3 December 5 of the 41 gallery POIs are "open" (101, 102, 103, 105, 107); until the others have a
+  status, their cards show no button.
+- **Visible:** the Arabic text of the skip prompt buttons follows the client's Arabic review: "Skip it" is التخطّي
+  and "Keep it" is الإبقاء عليه (Nagarro "Dec1 Arabic changes", 1 December). No change in the host app.
 
 ### [1.82.2] — 2026-12-02
 

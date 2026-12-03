@@ -57,6 +57,12 @@ internal data class VenuePlace(
      */
     val galleryId: String? = null,
     /**
+     * `metadata.status` is "open" (trimmed, in any case): a gallery POI is open. The Explore card of a
+     * gallery shows "Play video" only then (the operator, 2026-12-03, Metis T-2027). Artworks have a
+     * status too ("published"); it does not count.
+     */
+    internal val isOpen: Boolean = false,
+    /**
      * `place_id`: the venue (building) of the POI. The GAD organisation has the Guggenheim and the
      * DCT office.
      */
@@ -124,6 +130,7 @@ internal data class VenuePlace(
                 hasAR = flag(metadata?.get("has_ar_experience")),
                 hasAudio = flag(metadata?.get("audio")) || flag(metadata?.get("has_audio")),
                 galleryId = text(metadata?.get("gallery_id")),
+                isOpen = isOpen(metadata?.get("status")),
                 placeId = text(properties?.get("place_id")),
                 includedAmenityIds = (properties?.get("included_amenities") as? List<*>)?.mapNotNull(::text).orEmpty(),
             )
@@ -223,6 +230,9 @@ internal data class VenuePlace(
         }
 
         private fun text(value: Any?): String? = (value as? String)?.takeIf { it.isNotEmpty() }
+
+        /** A `metadata.status` that is "open", trimmed, in any case. Pure; covered by tests. */
+        internal fun isOpen(status: Any?): Boolean = (status as? String)?.trim()?.equals("open", ignoreCase = true) == true
 
         /** A metadata flag: `true`, `"true"` or `"enabled"` in any case, or a non-zero number. Pure; covered by tests. */
         internal fun flag(value: Any?): Boolean = when (value) {

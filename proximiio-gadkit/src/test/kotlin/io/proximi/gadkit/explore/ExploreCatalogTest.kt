@@ -133,6 +133,53 @@ class ExploreCatalogTest {
         assertEquals(listOf("Elevator", "Stairs", "Women's Restroom"), catalog.legendFacilities.map { it.title })
         assertEquals(THEMATIC, catalog.spaces.first().amenityId)
     }
+
+    /**
+     * In Arabic the legend and the space line show the amenity names from the data; the columns, the
+     * symbols and the lift check follow the English titles. An amenity without a translation shows
+     * its English title (the operator, 2026-12-03, Metis T-2026).
+     */
+    @Test
+    fun theLegendShowsTheNamesInTheAppLanguageAndSortsOnTheEnglishTitles() {
+        val places = listOf(
+            place("p303", "G303 Language", level = 3.0, amenity = THEMATIC),
+            place("learn", "Learning studio", level = 1.0, amenity = "org:learning"),
+            place("lift", "Elevator 1", level = 1.0, amenity = "org:elevator"),
+            place("shop", "Shop", level = 1.0, amenity = "org:shop"),
+        )
+        val catalog = ExploreCatalog.of(
+            places,
+            mapOf("g303" to destination("g303", "G303 Language", 3.0, "p303")),
+            mapOf(THEMATIC to "Thematic Gallery", "org:learning" to "Learning & Engagement", "org:elevator" to "Elevator", "org:shop" to "Museum Shop"),
+            levelChangerTitles = mapOf("elevator" to "Elevator", "staircase" to "Stairs"),
+            names = mapOf(THEMATIC to "معرض موضوعي", "org:learning" to "التعلم والمشاركة", "org:elevator" to "مصعد"),
+            levelChangerNames = mapOf("staircase" to "الدرج"),
+        )
+        assertEquals(listOf("التعلم والمشاركة", "معرض موضوعي"), catalog.legendGalleries.map { it.title }.sorted())
+        assertEquals(ExploreItem.Symbol.STAR, ExploreItem.symbol(catalog.legendGalleries.first { it.amenityId == "org:learning" }.kindTitle))
+        // The amenity "Elevator" names the lift already (its English title is the library's text); the
+        // staircases add the venue's name of the kind, "الدرج" (iOS 1.83.0).
+        assertEquals(setOf("مصعد", "الدرج", "Museum Shop"), catalog.legendFacilities.map { it.title }.toSet())
+        assertEquals("Stairs", catalog.legendFacilities.first { it.amenityId == "level-changer-staircase" }.kindTitle)
+        val space = catalog.spaces.single()
+        assertEquals(listOf("معرض موضوعي"), space.lines)
+        assertEquals(ExploreItem.Symbol.GRID, ExploreItem.symbol(space.category))
+    }
+
+    /** A space takes the open status of its gallery POI (T-2027). */
+    @Test
+    fun aSpaceIsOpenWhenItsGalleryPoiIs() {
+        val places = listOf(
+            place("p101", "101 Popular Culture", level = 1.0, amenity = THEMATIC).copy(isOpen = true),
+            place("p104", "104 Shilpa Gupta", level = 1.0, amenity = SINGLE),
+        )
+        val catalog = ExploreCatalog.of(
+            places,
+            mapOf("g101" to destination("g101", "101 Popular Culture", 1.0, "p101"), "g104" to destination("g104", "104 Shilpa Gupta", 1.0, "p104")),
+            mapOf(THEMATIC to "Thematic Gallery", SINGLE to "Single Artist Gallery"),
+        )
+        assertEquals(mapOf("p101" to true, "p104" to false), catalog.spaces.associate { it.id to it.isOpen })
+    }
 }
 
 /** Port of ProximiioGADKit `ExploreCalloutTests`: where the card of a picked place puts the place. */

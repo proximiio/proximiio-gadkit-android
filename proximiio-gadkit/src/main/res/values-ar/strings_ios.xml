@@ -120,8 +120,7 @@
     <string name="journey_complete_2">اكتملت الرحلة</string>
     <!-- needs_review: developer translation, the client reviews it before release -->
     <string name="journey_paused">الرحلة متوقفة مؤقتًا</string>
-    <!-- needs_review: developer translation, the client reviews it before release -->
-    <string name="keep_it">إبقاؤه</string>
+    <string name="keep_it">الإبقاء عليه</string>
     <!-- needs_review: developer translation, the client reviews it before release -->
     <string name="keep_it_on_your_wrist_the_galleries">أبقِه على معصمك - ستتعرّف عليه القاعات أثناء تجوّلك.</string>
     <!-- needs_review: developer translation, the client reviews it before release -->
@@ -265,8 +264,7 @@
     <string name="skip">تخطي</string>
     <!-- needs_review: developer translation, the client reviews it before release -->
     <string name="skip_for_now">تخطي في الوقت الحالي</string>
-    <!-- needs_review: developer translation, the client reviews it before release -->
-    <string name="skip_it">تخطيه</string>
+    <string name="skip_it">التخطّي</string>
     <!-- needs_review: developer translation, the client reviews it before release -->
     <string name="spaces">المناطق</string>
     <!-- needs_review: developer translation, the client reviews it before release -->

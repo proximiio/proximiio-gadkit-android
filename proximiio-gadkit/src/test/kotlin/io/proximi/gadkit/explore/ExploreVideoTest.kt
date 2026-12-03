@@ -9,10 +9,16 @@ import kotlin.test.assertNull
 
 /** The "Play video" button of the Explore map (iOS 1.77.0, the value since 1.80.0) and the shorter list panel (iOS 1.77.0). */
 class ExploreVideoTest {
-    private fun item(kind: ExploreItem.Kind, remoteId: String? = "e1a3b2a6-2e71-5d0e-b032-6a9ac310727e") = ExploreItem(
+    private fun item(kind: ExploreItem.Kind, remoteId: String? = "e1a3b2a6-2e71-5d0e-b032-6a9ac310727e", isOpen: Boolean = true) = ExploreItem(
         id = "org:poi-105", kind = kind, title = "105 Abstractions", lines = emptyList(), level = 1.0,
-        coordinate = Coordinate(24.54, 54.40), remoteId = remoteId,
+        coordinate = Coordinate(24.54, 54.40), remoteId = remoteId, isOpen = isOpen,
     )
+
+    /** Operator, 2026-12-03 (Metis T-2027): only an open gallery has the button. */
+    @Test
+    fun noButtonOnAGalleryThatIsNotOpen() {
+        assertNull(ExploreVideo.video(item(ExploreItem.Kind.Space, isOpen = false), hasAction = true))
+    }
 
     @Test
     fun aGalleryCardPassesTheRemoteIdOfItsPoi() {

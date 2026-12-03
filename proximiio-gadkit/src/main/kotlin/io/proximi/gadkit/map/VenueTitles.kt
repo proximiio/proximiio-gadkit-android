@@ -74,6 +74,14 @@ internal object VenueTitles {
     }
 
     /**
+     * The name of [amenity] in [language] from its [titles] (`title_i18n`, then
+     * `metadata.title_i18n`, then the untagged `title` for [untaggedLanguage]), else `null`. The
+     * Explore map key shows it (the operator, 2026-12-03, Metis T-2026). Pure; covered by tests.
+     */
+    fun name(amenity: ProximiioAmenity, language: String, untaggedLanguage: String): String? =
+        title(titles(amenity, untaggedLanguage), language)
+
+    /**
      * The titles each kind takes: those of the one amenity of the kind that is in [used]. A kind
      * with two such amenities has none. Pure; covered by tests.
      */

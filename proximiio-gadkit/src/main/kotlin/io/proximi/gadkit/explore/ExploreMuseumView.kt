@@ -284,6 +284,10 @@ internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifie
             amenities.mapNotNull { amenity -> amenity.icon?.let(AmenityIcon::rasterImage)?.let { amenity.id to it.asImageBitmap() } }.toMap()
         }
         val categories = amenities.mapNotNull { amenity -> amenity.title?.let { amenity.id to it } }.toMap()
+        // The map key shows each amenity's name in the app language, from the venue data (the
+        // operator, 2026-12-03, Metis T-2026).
+        val dataLanguage = venue.settings.venueDataLanguage
+        val names = amenities.mapNotNull { amenity -> VenueTitles.name(amenity, language, dataLanguage)?.let { amenity.id to it } }.toMap()
         val levelChangers = venue.levelChangers()
         // The glyphs of the amenity kinds from the venue data (iOS 1.68.0).
         val usedAmenities = (allPlaces.mapNotNull { it.amenityId } + levelChangers.mapNotNull { it.amenityId }).toSet()
@@ -296,6 +300,12 @@ internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifie
         val changerTitles = mapOf("elevator" to R.string.elevator, "staircase" to R.string.stairs)
             .filterKeys { it in changerTypes }
             .mapValues { (_, title) -> resources.getString(title) }
+        // The venue's names of the lift and staircase kinds when the data has them, else the library's
+        // text (T-2026, iOS 1.83.0).
+        val changerNames = listOfNotNull(
+            VenueTitles.title(AmenityKind.ELEVATOR, language)?.let { "elevator" to it },
+            VenueTitles.title(AmenityKind.STAIRS, language)?.let { "staircase" to it },
+        ).toMap()
         // The features once: the galleries, the field log and the cones.
         val features = venue.venueFeatures()
         val destinations = Gallery.destinations(venue.venueGeofences(), places, features)
@@ -304,7 +314,7 @@ internal fun ExploreMuseumView(venue: VenueService, modifier: Modifier = Modifie
             val outlines = Gallery.polygonOutlines(features).size
             FieldLog.log("explore: ${destinations.size} galleries · $polygons filled on their polygon, ${destinations.size - polygons} on their geofence · $outlines gallery polygons in the venue data")
         }
-        catalog = ExploreCatalog.of(places, destinations, categories, changerTitles, AmenityListing.facilities(amenities))
+        catalog = ExploreCatalog.of(places, destinations, categories, changerTitles, AmenityListing.facilities(amenities), names, changerNames)
         layers.updateLevelChangers(levelChangers, LevelChangerPlace.amenityIcons(amenities, amenityIcons.mapValues { it.value.asAndroidBitmap() }))
         layers.updateCones(VenueCone.all(features))
         // The artworks are not drawn: the galleries and the Highlights list show them. Nor are the
@@ -845,13 +855,14 @@ private fun LegendColumn(title: String, entries: List<ExploreLegendEntry>, icons
  */
 @Composable
 private fun LegendGlyph(entry: ExploreLegendEntry, icons: Map<String, ImageBitmap>) {
-    val kind = AmenityKind.kind(entry.amenityId, entry.title)
+    // The untranslated title: the shown name can be Arabic (T-2026).
+    val kind = AmenityKind.kind(entry.amenityId, entry.kindTitle)
     val icon = icons[entry.amenityId]
     Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
         when {
             kind != null -> KindIcon(kind.gadIcon, size = 22)
             icon != null -> Image(icon, contentDescription = null, Modifier.fillMaxSize(), filterQuality = FilterQuality.High)
-            else -> MapIcon(symbolIcon(ExploreItem.symbol(entry.title)), size = 24)
+            else -> MapIcon(symbolIcon(ExploreItem.symbol(entry.kindTitle)), size = 24)
         }
     }
 }
@@ -901,7 +912,8 @@ private fun ExploreCallout(
 
 /**
  * The card of a place on the map: the icon, the title and its lines, the level and a close button. A
- * gallery's card has a "Play video" button when [onPlayVideo] is set (Nagarro, 2026-11-30; iOS 1.77.0).
+ * gallery's card has a "Play video" button when [onPlayVideo] is set (Nagarro, 2026-11-30; iOS 1.77.0)
+ * and the gallery is open (T-2027).
  */
 @Composable
 private fun ExploreCard(item: ExploreItem, icons: Map<String, ImageBitmap>, onPlayVideo: ((galleryRemoteId: String?, poiId: String) -> Unit)?, onClose: () -> Unit) {
@@ -958,9 +970,12 @@ internal object ExploreVideo {
         val poiId: String,
     )
 
-    /** The button of [item]: a gallery's while an action is set, else `null` (no button). */
+    /**
+     * The button of [item]: an open gallery's while an action is set, else `null` (no button). A gallery
+     * whose POI has no `metadata.status` "open" has none (the operator, 2026-12-03, Metis T-2027).
+     */
     fun video(item: ExploreItem, hasAction: Boolean): Video? =
-        if (hasAction && item.kind == ExploreItem.Kind.Space) Video(item.remoteId?.takeIf { it.isNotEmpty() }, item.id) else null
+        if (hasAction && item.kind == ExploreItem.Kind.Space && item.isOpen) Video(item.remoteId?.takeIf { it.isNotEmpty() }, item.id) else null
 
     /** The field log line of a tap, the text of iOS 1.80.0: `none` when the gallery has no `remote_id`. */
     fun logLine(video: Video): String = "explore: play video · remote_id ${video.galleryRemoteId ?: "none"} · poi ${video.poiId}"
