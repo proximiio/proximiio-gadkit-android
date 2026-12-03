@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.82.2")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.83.0")
 }
 ```
 
@@ -62,7 +62,7 @@ a tag, for example at `gadkit`:
 
 ```
 git submodule add https://github.com/proximiio/proximiio-gadkit-android.git gadkit
-git -C gadkit checkout 1.82.2
+git -C gadkit checkout 1.83.0
 ```
 
 Add `includeBuild("gadkit")` to `settings.gradle.kts` and depend on the library without a version.
@@ -1290,6 +1290,12 @@ under a heading with the version and the date; `[Unreleased]` then says that not
   whether the host app has to do something.
 
 ### [Unreleased]
+
+No changes since 1.83.0.
+
+### [1.83.0] — 2026-12-03
+
+The port of iOS 1.83.0 (Metis T-2026, T-2027). SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
 
 - **Visible:** the map key of the Explore Museum map shows every name from the amenity data in the app language. The
   order is `title_i18n[language]`, then `metadata.title_i18n[language]`, then the untagged `title` for
