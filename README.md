@@ -1291,6 +1291,10 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
+No changes since 1.84.0.
+
+### [1.84.0] — 2026-12-04
+
 The port of iOS 1.84.0 (Metis T-2028). SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
 
 - **Visible:** in List mode the journey list no longer has a near-white middle (RPR review, 4 December,
