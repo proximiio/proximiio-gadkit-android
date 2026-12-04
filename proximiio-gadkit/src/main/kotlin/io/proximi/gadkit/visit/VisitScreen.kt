@@ -99,6 +99,8 @@ import io.proximi.gadkit.map.placeSubtitle
 import io.proximi.gadkit.map.FloorChangeOverlay
 import io.proximi.gadkit.map.FloorWithoutPositioningGuide
 import io.proximi.gadkit.map.FollowsVisitorFloor
+import androidx.compose.animation.Crossfade
+import io.proximi.gadkit.map.JourneyListWash
 import io.proximi.gadkit.map.MapGlassFrame
 import io.proximi.gadkit.map.MapLoadingSpinner
 import io.proximi.gadkit.map.softEdges
@@ -273,8 +275,15 @@ private fun VisitContent(model: VisitViewModel, hasBack: Boolean) {
     val mapBackdrop = rememberGlassBackdrop()
     Box(Modifier.fillMaxSize()) {
         if (ProximiMapView.Option.BACKGROUND in model.options) {
-            Image(painterResource(R.drawable.background_map), null, Modifier.fillMaxSize().glassBackdrop(backdrop), contentScale = ContentScale.Crop)
+            // In List mode the Home pastel (RPR's "Pastel" frame, Metis T-2028). Nagarro has `BACKGROUND`
+            // off and draws the tour's colour itself.
+            Crossfade(model.showsList, Modifier.fillMaxSize().glassBackdrop(backdrop), label = "background") { showsList ->
+                Image(painterResource(if (showsList) R.drawable.background_hub else R.drawable.background_map), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
         }
+        // The white wash over the list's background (RPR, Metis T-2028). Not gated on `BACKGROUND`, so the
+        // host app's colour shows at the washed edges.
+        androidx.compose.animation.AnimatedVisibility(model.showsList, enter = fadeIn(), exit = fadeOut()) { JourneyListWash() }
         ProvideGlassBackdrop(backdrop) {
             // As the Figma frame 10889:108085 (iOS 1.28.0): the card 3 dp under the status bar, the bar
             // 11.5 dp under the card and 21 dp into the navigation bar inset (at least 4 dp).
@@ -299,7 +308,7 @@ private fun VisitContent(model: VisitViewModel, hasBack: Boolean) {
                     // The top 44 dp do not pan the map; with the bottom bar and `onClose` a drag down there
                     // is Back (PM, Monday "More space for the pull down functionality", 2026-10-26).
                     MapHandleArea(onPullDown = if (ProximiMapView.Option.BOTTOM_BAR in model.options && hasBack) model::requestClose else null)
-                    // The list lies on the host app's background with white over it: its rows have nothing to blur.
+                    // The list lies on the wash and the glass sheet: its rows have nothing to blur.
                     ProvideGlassBackdrop(null) { ListOverlay(model) }
                     // "Rerouting you…" fades the map (PM, Monday "Rerouting calculation view", 2026-10-26).
                     // The scope-free overload: inside the frame's Box the Column scope of the screen is also in reach.
@@ -310,6 +319,8 @@ private fun VisitContent(model: VisitViewModel, hasBack: Boolean) {
                 }
                 if (ProximiMapView.Option.BOTTOM_BAR in model.options) {
                     BottomGlassBar(
+                        // Over the washed list the bar is a plain white 30 % (RPR, Metis T-2028).
+                        strength = if (model.showsList) GlassStrength.Subtle else GlassStrength.Regular,
                         leading = {
                             if (hasBack) {
                                 RoundGlassButton(model::requestClose, stringResource(R.string.back)) {
@@ -376,19 +387,23 @@ private fun RideOverlay(model: VisitViewModel) {
 }
 
 /**
- * List mode: the stop list in place of the map, faded in. White at [LIST_BACKGROUND_ALPHA] over the host
- * app's background: the Figma list frame is white in the middle and shows the background's colours at
- * the edges.
+ * List mode: the stop list in place of the map, faded in, on a glass sheet of white at
+ * [LIST_SHEET_ALPHA] that fills the map card. The sheet lies over the wash and the background, which
+ * show through it (RPR, Metis T-2028).
  */
 @Composable
 private fun ListOverlay(model: VisitViewModel) {
     AnimatedVisibility(model.showsList, enter = fadeIn(), exit = fadeOut()) {
-        VisitStopList(model, Modifier.fillMaxSize().background(Palette.white.copy(alpha = LIST_BACKGROUND_ALPHA)))
+        VisitStopList(model, Modifier.fillMaxSize().background(Palette.white.copy(alpha = LIST_SHEET_ALPHA)))
     }
 }
 
-/** The white over the host app's background behind the list (iOS `VisitView.listBackgroundOpacity`). */
-internal const val LIST_BACKGROUND_ALPHA = 0.6f
+/**
+ * The glass sheet behind the journey list (iOS `VisitView.listSheetOpacity`): white 26 %, within RPR's
+ * 18–34 %. The wash already whitens the middle, so the background's colour shows at the card's edges.
+ * Before 1.84.0 it was white 60 %.
+ */
+internal const val LIST_SHEET_ALPHA = 0.26f
 
 /**
  * Controls inside the map card: the toggle and search at the top, compass and floor at the
@@ -413,6 +428,7 @@ private fun CardOverlay(model: VisitViewModel) {
                     showsList = !isMap,
                     onChange = { model.mode = if (it) VisitMode.LIST else VisitMode.MAP },
                     modifier = Modifier.align(Alignment.TopStart),
+                    strength = if (isMap) GlassStrength.Frosted else GlassStrength.Subtle,
                 )
             }
             if (isMap) {

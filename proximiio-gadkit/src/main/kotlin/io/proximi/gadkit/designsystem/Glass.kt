@@ -33,9 +33,10 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
 /**
- * Where a glass surface is. Since 1.14.0 every strength draws the same frosted glass: "Android:
- * frosted surface with a light shadow" (Figma "Glass review: iOS 26, iOS 27 and Android", node
- * 16349:60996, 2026-10-24), as iOS 26 draws Apple's Regular glass for every strength.
+ * Where a glass surface is. Since 1.14.0 [Regular], [Light] and [Frosted] draw the same frosted
+ * glass: "Android: frosted surface with a light shadow" (Figma "Glass review: iOS 26, iOS 27 and
+ * Android", node 16349:60996, 2026-10-24), as iOS 26 draws Apple's Regular glass for every strength.
+ * [Subtle] (1.84.0) is a plain white 30 %.
  */
 @ProximiGadAppApi
 public enum class GlassStrength {
@@ -47,6 +48,13 @@ public enum class GlassStrength {
 
     /** Cards, rows and buttons over the map and the journey list. */
     Frosted,
+
+    /**
+     * The Map | List toggle and the bottom bar over the washed journey list (RPR, Metis T-2028): a
+     * plain white 30 % without blur, more see-through than the frosted glass, so the wash and the
+     * background's colour show behind it.
+     */
+    Subtle,
 }
 
 /**
@@ -87,17 +95,21 @@ private const val GLASS_TINT = 0.6f
 /** The white of a glass surface without a backdrop to blur. */
 private const val GLASS_FALLBACK = 0.85f
 
+/** The white of [GlassStrength.Subtle] (RPR, Metis T-2028). */
+private const val GLASS_SUBTLE = 0.3f
+
 /**
  * The glass surface of the Android design, as iOS `GlassSurface`: "frosted surface with a light
  * shadow" (Figma "Glass review: iOS 26, iOS 27 and Android", node 16349:60996, 2026-10-24): white
  * 60 % over the blurred backdrop and a shadow of y 1, blur 3, black 12 %, without the earlier
  * gradient and white stroke. Under [ProvideGlassBackdrop] the surface blurs the backdrop; without
- * one it is nearly white. [strength] does not change the look since 1.14.0.
+ * one it is nearly white. [GlassStrength.Subtle] is a plain white 30 % without blur; the other
+ * strengths look the same since 1.14.0.
  */
 @ProximiGadAppApi
 public fun Modifier.glassSurface(
     shape: Shape = RoundedCornerShape(12.dp),
-    @Suppress("UNUSED_PARAMETER") strength: GlassStrength = GlassStrength.Regular,
+    strength: GlassStrength = GlassStrength.Regular,
     shadow: Boolean = true,
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
@@ -105,7 +117,9 @@ public fun Modifier.glassSurface(
         .then(if (shadow) Modifier.glassShadow(shape) else Modifier)
         .clip(shape)
         .then(
-            if (backdrop != null) {
+            if (strength == GlassStrength.Subtle) {
+                Modifier.background(Color.White.copy(alpha = GLASS_SUBTLE))
+            } else if (backdrop != null) {
                 Modifier.hazeEffect(
                     backdrop.haze,
                     HazeStyle(

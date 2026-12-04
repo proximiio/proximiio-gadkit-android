@@ -82,6 +82,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -562,6 +563,34 @@ private fun DrawScope.drawFrameShadow() {
 }
 
 /**
+ * The white wash over the journey list's background (RPR review, Metis T-2028, 2026-12-04), as iOS
+ * `JourneyListWash`: white 80 %, 34 dp in from the sides and 56 dp from the top and bottom, with a
+ * 22 dp feather. Place it over the whole screen: the insets count from the screen edges, so the
+ * background's colour shows at the edges. The feather is a blur mask on a software canvas, as in
+ * [softEdges], so it works on every API level. It changes the look only and takes no touches.
+ */
+@Composable
+internal fun JourneyListWash(modifier: Modifier = Modifier) {
+    Spacer(
+        modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val mask = washMask(size, 34.dp.toPx(), 56.dp.toPx(), 22.dp.toPx())
+                val tint = ColorFilter.tint(Palette.white.copy(alpha = 0.8f))
+                onDrawBehind { drawImage(mask, colorFilter = tint) }
+            },
+    )
+}
+
+/** Opaque inside the insets, feathered by [feather] at the edges. A software canvas, as [softEdgeMask]. */
+private fun washMask(size: Size, horizontal: Float, vertical: Float, feather: Float): ImageBitmap {
+    val bitmap = Bitmap.createBitmap(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1), Bitmap.Config.ALPHA_8)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(feather, BlurMaskFilter.Blur.NORMAL) }
+    android.graphics.Canvas(bitmap).drawRect(horizontal, vertical, size.width - horizontal, size.height - vertical, paint)
+    return bitmap.asImageBitmap()
+}
+
+/**
  * Fades the content in over [top] from its top and out over [bottom] to its bottom: the journey map
  * under the controls at the top and the card at the bottom (RPR, Monday "Map fade at top & bottom",
  * 2026-10-28). It changes the look only.
@@ -647,7 +676,13 @@ internal object MapLoading {
  * finger; TalkBack and the UI tests see two tabs.
  */
 @Composable
-internal fun MapListToggle(showsList: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun MapListToggle(
+    showsList: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    // Frosted over the map, Subtle (white 30 %) over the washed journey list (RPR, Metis T-2028).
+    strength: GlassStrength = GlassStrength.Frosted,
+) {
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val partWidth = with(density) { MapListSelection.PART_WIDTH.toPx() }
@@ -663,7 +698,7 @@ internal fun MapListToggle(showsList: Boolean, onChange: (Boolean) -> Unit, modi
     Box(
         modifier
             .size(width = 150.dp, height = 50.dp)
-            .glassSurface(RoundedCornerShape(16.dp), GlassStrength.Frosted)
+            .glassSurface(RoundedCornerShape(16.dp), strength)
             .padding(4.dp)
             .pointerInput(showsList, partWidth, isRtl) {
                 val forward = if (isRtl) -1f else 1f
@@ -744,15 +779,24 @@ internal object MapListSelection {
     }
 }
 
-/** The glass bar under the map card (Figma `Bar_bottom`, node 6902:46776): a capsule with round buttons at both ends. */
+/**
+ * The glass bar under the map card (Figma `Bar_bottom`, node 6902:46776): a capsule with round buttons
+ * at both ends. [strength] is Regular over the map and Subtle (white 30 %) over the washed journey list
+ * (RPR, Metis T-2028).
+ */
 @Composable
-internal fun BottomGlassBar(modifier: Modifier = Modifier, leading: @Composable () -> Unit, trailing: @Composable () -> Unit) {
+internal fun BottomGlassBar(
+    modifier: Modifier = Modifier,
+    strength: GlassStrength = GlassStrength.Regular,
+    leading: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
+) {
     Row(
         modifier
             .padding(horizontal = 10.dp)
             .fillMaxWidth()
             .height(93.5.dp)
-            .glassSurface(CircleShape, shadow = false)
+            .glassSurface(CircleShape, strength, shadow = false)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

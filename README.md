@@ -341,7 +341,7 @@ Each option turns on something the view does beyond drawing the journey. `Proxim
 | `ProximiMapView.Option` | With it | Without it (default) |
 |---|---|---|
 | `BOTTOM_BAR` | A bar with Back (with `onClose`) and a Map / List button. | No bar. The host app draws its own. |
-| `BACKGROUND` | The library's background image around the map card. | Transparent. |
+| `BACKGROUND` | The library's background image around the map card; in List mode the Home pastel. | Transparent. In List mode a white wash over the screen lets the host app's colour show at the edges. |
 | `PROMPTS` | All four prompts below (iOS `.prompts`). | Only the prompts named one by one. |
 | `SKIP_PROMPT` | "Leave this artwork out?" after a swipe. "Skip it" reports `StopSkipped`; the stop is skipped with `PROGRESS`, else the host app skips it. | A swipe reports `SkipRequested` only. |
 | `OFF_ROUTE_PROMPT` | "Looks like you've left your route" with "Dismiss", in place of the stop card, `GadSettings.offRouteMeters` (12 m) off the leg to the current destination, also where a later leg passes, and before any routing. It stays `GadSettings.offRouteWarningDuration` (10 s). With `PROGRESS` a personalised journey keeps the leg until another open artwork is nearer, then the stops ahead are ordered again; other journeys are routed again from the visitor. A floor the route does not take counts as off the route after `GadSettings.wrongFloorAfter` (10 s). See "Journeys". | The route follows a visitor who left it; `OffRoute` reports it. |
@@ -1291,7 +1291,21 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.83.0.
+The port of iOS 1.84.0 (Metis T-2028). SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
+
+- **Visible:** in List mode the journey list no longer has a near-white middle (RPR review, 4 December,
+  Metis T-2028). A white wash lies over the whole screen: white 80 %, 34 dp in from the sides and 56 dp
+  from the top and bottom, with a 22 dp feather. The glass sheet behind the rows is white 26 % (was
+  60 %). The Map | List toggle and the bottom bar are white 30 % in List mode. The rows keep their
+  frosted glass. Map mode does not change.
+- The wash is drawn whether or not the library draws its background. A host app with `BACKGROUND` off
+  that draws the tour's colour behind the view shows that colour at the washed edges. No change in the
+  host app. With `BACKGROUND` on, the library draws the Home pastel behind the list in place of the
+  coloured frame.
+- On Android the glass sheet and the rows do not blur what lies behind them: the sheet is a
+  translucent white, and the rows stay white 85 % as before. iOS blurs whatever lies behind.
+- For the Proximi GAD app (`@ProximiGadAppApi`): `GlassStrength.Subtle`, a plain white 30 % without
+  blur.
 
 ### [1.83.0] — 2026-12-03
 
