@@ -954,6 +954,8 @@ val configuration = GadConfiguration(
 | `artworkAdvanceDelay` | 2 s | With `advancesOnArtworkExit` `false`: from the arrival at an artwork (its geofence) to the route to the next stop. |
 | `artworkVisitedMeters` | 5 m | With `advancesOnArtworkExit`: the artwork the visitor arrived at is visited when they are more than this far from the border of its geofence for `artworkVisitedSeconds` (GAD PM, 2026-11-15). A visitor on another level counts as beyond it. |
 | `artworkVisitedSeconds` | 2 s | The time beyond `artworkVisitedMeters`. One position beyond the distance does not end the visit. |
+| `positionGapSeconds` | 5 s | A gap in the positions: longer than this without one. The first position after a gap runs no artwork rule of the journey (arrival, out-of-order visit, the time beyond `artworkVisitedMeters`) until the next position confirms it; that time starts again at the confirming position. `Duration.ZERO` turns the rule off. |
+| `positionGapAgreeMeters` | 5 m | The next position confirms the first position after a gap when it comes within `positionGapSeconds` and lies within this distance of it. A position that does not confirm waits for the next one in the same way. |
 | `progressCorridorMeters` | 3 m | The walked part of the route moves only while the position is within this distance of the leg. `null`: at any distance. The remaining distance and the instructions follow every position. |
 | `outOfOrderDwell` | 0 s | Time inside another artwork's geofence before the artwork counts as entered out of order (personalised journeys only). |
 | `visitsOutOfOrderAtEntry` | `false` | `false`: an artwork entered out of order becomes the current stop and is visited when the visitor leaves it, enters another artwork, or the host app marks it. `true`: it is visited at the entry, as before 1.49.0. With `advancesOnArtworkExit` `false` it is always visited at the entry. |
@@ -1308,7 +1310,29 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.86.0.
+No changes since 1.87.0.
+
+### [1.87.0] — 2026-12-05
+
+The port of iOS 1.87.0 (Metis T-2034). SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
+
+- **Visible:** the first position after a gap in the positions counts for no artwork until the next
+  position confirms it. A gap is longer than `GadSettings.positionGapSeconds` (5 s) without a
+  position. The next position confirms when it comes within that time and lies within
+  `positionGapAgreeMeters` (5 m). A position that does not confirm waits for the next one in the same
+  way, without a time limit. While the rules wait, no arrival and no out-of-order visit is taken, and
+  the time beyond `artworkVisitedMeters` does not run; it starts again at the confirming position, so
+  a time that ran before the gap does not end the visit there. Cause: on 5 December a phone got no
+  position for 11 s, then one 14.3 m from the visitor, then positions back at the artwork; one such
+  position starts the 2 s that mark the artwork visited.
+- The time of a position is the time the app got it, as on iOS. The dot, the route, the off-route
+  check and the SDK's geofence events do not change. The usual cost is one position (about 1 s)
+  after a gap.
+- **Field log:** `position gap <s> s: artwork rules wait for a confirming position` and
+  `position gap: confirmed · artwork rules run`.
+- Added `GadSettings.positionGapSeconds` and `positionGapAgreeMeters`. No change in the host app's
+  source; `positionGapSeconds = Duration.ZERO` gives the behaviour of 1.86.0. As with every new
+  setting, rebuild every module that uses `GadSettings` against 1.87.0.
 
 ### [1.86.0] — 2026-12-05
 

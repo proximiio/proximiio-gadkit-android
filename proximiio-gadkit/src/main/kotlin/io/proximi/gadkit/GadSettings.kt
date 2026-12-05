@@ -49,6 +49,20 @@ public data class GadSettings(
     /** …for this long. One position beyond the distance does not end the visit. */
     val artworkVisitedSeconds: Duration = 2.seconds,
     /**
+     * A gap in the positions: longer than this without one. The first position after a gap runs no
+     * artwork rule of the journey (arrival, out-of-order visit, the time beyond [artworkVisitedMeters])
+     * until the next position confirms it, and that time starts again at the confirming position. On
+     * 2026-12-05 the first position after an 11 s gap lay 14.3 m from the visitor (Metis T-2034).
+     * [Duration.ZERO] turns the rule off. iOS `positionGapSeconds` (1.87.0).
+     */
+    val positionGapSeconds: Duration = 5.seconds,
+    /**
+     * The next position confirms the first position after a gap when it comes within
+     * [positionGapSeconds] and lies within this many metres of it. A walking visitor moves about
+     * 1.5 m between two positions one second apart. iOS `positionGapAgreeMeters` (1.87.0).
+     */
+    val positionGapAgreeMeters: Double = 5.0,
+    /**
      * Time inside the geofence of an artwork that is not the next stop before it counts as visited
      * out of order. A longer time keeps a visitor who crosses it on the way from marking it.
      */

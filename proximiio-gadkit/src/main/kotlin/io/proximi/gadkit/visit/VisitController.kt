@@ -281,6 +281,9 @@ internal class VisitController(
      */
     private var outsideArrivedSince: Long? = null
 
+    /** Holds the artwork rules after a gap in the positions ([GadSettings.positionGapSeconds]). */
+    private val gapGate = PositionGapGate()
+
     /** The artwork the navigator holds reached (`markReached`) and that is not yet reported visited. */
     private var reachedStopId: String? = null
 
@@ -956,6 +959,32 @@ internal class VisitController(
     }
 
     /**
+     * The map session has a new position. After a gap the artwork rules wait for a position that
+     * confirms it ([PositionGapGate]), and the time beyond [GadSettings.artworkVisitedMeters] and the
+     * time near the geofence start again: a time that ran before the gap does not end at the
+     * confirming position (iOS 1.87.0, Metis T-2034).
+     */
+    fun positionArrived(coordinate: Coordinate, timeMillis: Long = System.currentTimeMillis()) {
+        val wasHolding = gapGate.isHolding
+        val outcome = gapGate.take(
+            coordinate, timeMillis, settings.positionGapSeconds.inWholeMilliseconds, settings.positionGapAgreeMeters,
+        )
+        when (outcome) {
+            is PositionGapGate.Outcome.Held -> {
+                outsideArrivedSince = null
+                nearActiveSince = null
+                if (!wasHolding) {
+                    FieldLog.log(
+                        String.format(Locale.ROOT, "position gap %.1f s: artwork rules wait for a confirming position", outcome.gapMillis / 1000.0),
+                    )
+                }
+            }
+            PositionGapGate.Outcome.Confirmed -> FieldLog.log("position gap: confirmed · artwork rules run")
+            PositionGapGate.Outcome.Passed -> Unit
+        }
+    }
+
+    /**
      * Checks the fix against the geofences of the open artworks on the visitor's floor, and against
      * [enteredGeofenceIds]. Inside the active artwork's geofence: the arrival, which also covers a
      * leg that starts inside it, where the SDK sends no enter event. Inside another open artwork's
@@ -971,6 +1000,8 @@ internal class VisitController(
             return
         }
         val position = session.position.value ?: return
+        // The first position after a gap counts for no artwork until the next one confirms it.
+        if (gapGate.isHolding) return
         val point = Coordinate(position.coordinate.latitude, position.coordinate.longitude)
         val level = position.floor?.level
         val activeId = navigator.activeStop?.id

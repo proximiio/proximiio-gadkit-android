@@ -582,6 +582,7 @@ internal class VisitViewModel(
         scope.launch {
             session.position.collect { position ->
                 if (position == null) return@collect
+                controller.positionArrived(Coordinate(position.coordinate.latitude, position.coordinate.longitude))
                 reportStopNearby(position, controller.navigator.activeStop, controller.navigator.guidance.value)
                 if (visitorLevel != position.floor?.level) {
                     visitorLevel = position.floor?.level
