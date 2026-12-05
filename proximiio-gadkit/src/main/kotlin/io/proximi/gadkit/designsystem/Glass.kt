@@ -2,6 +2,7 @@ package io.proximi.gadkit.designsystem
 
 import io.proximi.gadkit.ProximiGadAppApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,7 +37,7 @@ import dev.chrisbanes.haze.rememberHazeState
  * Where a glass surface is. Since 1.14.0 [Regular], [Light] and [Frosted] draw the same frosted
  * glass: "Android: frosted surface with a light shadow" (Figma "Glass review: iOS 26, iOS 27 and
  * Android", node 16349:60996, 2026-10-24), as iOS 26 draws Apple's Regular glass for every strength.
- * [Subtle] (1.84.0) is a plain white 30 %.
+ * [Subtle] (1.84.0) is a plain white 30 %, [Row] (1.85.0) a plain white 50 % with a white border.
  */
 @ProximiGadAppApi
 public enum class GlassStrength {
@@ -55,6 +56,13 @@ public enum class GlassStrength {
      * background's colour show behind it.
      */
     Subtle,
+
+    /**
+     * A row of the washed journey list (RPR frame "4 · + List", iOS 1.85.0, Metis T-2033): white 50 %
+     * with a white 1.5 dp border, no shadow and no blur, so the background's colour pulls through. A
+     * shadow would show through the fill and turn the row grey.
+     */
+    Row,
 }
 
 /**
@@ -98,12 +106,19 @@ private const val GLASS_FALLBACK = 0.85f
 /** The white of [GlassStrength.Subtle] (RPR, Metis T-2028). */
 private const val GLASS_SUBTLE = 0.3f
 
+/** The white of [GlassStrength.Row] (RPR, Metis T-2033). */
+private const val GLASS_ROW = 0.5f
+
+/** The white border of [GlassStrength.Row]. */
+private val GLASS_ROW_BORDER = 1.5.dp
+
 /**
  * The glass surface of the Android design, as iOS `GlassSurface`: "frosted surface with a light
  * shadow" (Figma "Glass review: iOS 26, iOS 27 and Android", node 16349:60996, 2026-10-24): white
  * 60 % over the blurred backdrop and a shadow of y 1, blur 3, black 12 %, without the earlier
  * gradient and white stroke. Under [ProvideGlassBackdrop] the surface blurs the backdrop; without
- * one it is nearly white. [GlassStrength.Subtle] is a plain white 30 % without blur; the other
+ * one it is nearly white. [GlassStrength.Subtle] is a plain white 30 % without blur and
+ * [GlassStrength.Row] a plain white 50 % with a white border, without blur or shadow; the other
  * strengths look the same since 1.14.0.
  */
 @ProximiGadAppApi
@@ -114,11 +129,13 @@ public fun Modifier.glassSurface(
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
     Modifier
-        .then(if (shadow) Modifier.glassShadow(shape) else Modifier)
+        .then(if (shadow && strength != GlassStrength.Row) Modifier.glassShadow(shape) else Modifier)
         .clip(shape)
         .then(
             if (strength == GlassStrength.Subtle) {
                 Modifier.background(Color.White.copy(alpha = GLASS_SUBTLE))
+            } else if (strength == GlassStrength.Row) {
+                Modifier.background(Color.White.copy(alpha = GLASS_ROW)).border(GLASS_ROW_BORDER, Color.White, shape)
             } else if (backdrop != null) {
                 Modifier.hazeEffect(
                     backdrop.haze,

@@ -1296,6 +1296,12 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
+- **Visible:** in List mode the rows of the journey list are white 50 % with a white 1.5 dp border and
+  no shadow (before: white 85 % with a light shadow), so the colour behind the list pulls through more
+  (RPR frame "4 · + List", the designer's note of 5 December, Metis T-2033). The frame's blur is not
+  drawn, on Android as on iOS. The Map | List toggle and the bottom bar stay white 30 %. The wash, the
+  sheet, the skip panel of a row, the geometry of 1.84.1 and Map mode do not change. No change in the
+  host app. For `@ProximiGadAppApi`: `GlassStrength.Row`.
 - **Field log:** the network of the phone, for a Wi-Fi coverage map of the museum (Metis T-1936). A
   new line `network: wifi|cellular|wired|other|none · expensive <bool> · constrained <bool>` when the
   log starts and at every change. Each `relay position:` line ends with ` · net <type>`; on Wi-Fi also

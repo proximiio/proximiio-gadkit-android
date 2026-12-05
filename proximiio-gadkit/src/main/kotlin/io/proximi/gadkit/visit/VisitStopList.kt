@@ -167,7 +167,8 @@ private fun StopRow(stop: JourneyStop, number: Int, isRevealed: Boolean, place: 
     Row(
         Modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(12.dp), GlassStrength.Frosted)
+            // White 50 % with a white border over the washed list (RPR frame "4 · + List", Metis T-2033).
+            .glassSurface(RoundedCornerShape(12.dp), GlassStrength.Row)
             .semantics(mergeDescendants = true) {
                 selected = isActive
                 if (isVisited) stateDescription = visited
