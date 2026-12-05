@@ -1304,7 +1304,8 @@ under a heading with the version and the date; `[Unreleased]` then says that not
   host app. For `@ProximiGadAppApi`: `GlassStrength.Row`.
 - **Field log:** the network of the phone, for a Wi-Fi coverage map of the museum (Metis T-1936). A
   new line `network: wifi|cellular|wired|other|none · expensive <bool> · constrained <bool>` when the
-  log starts and at every change. Each `relay position:` line ends with ` · net <type>`; on Wi-Fi also
+  log starts, when it starts to follow a binding (`ProximiMap.start`, `FieldLog.startUploading`) and at
+  every change, so the same line can come twice in a row. Each `relay position:` line ends with ` · net <type>`; on Wi-Fi also
   ` · wifi rssi <dBm> · bssid <access point>` (`-` when Android hides the value: the BSSID needs the
   location permission and location on). The type is the first of Wi-Fi, cellular and Ethernet the
   default network has, else `other`. `expensive` is a metered network and `constrained` is Data Saver.

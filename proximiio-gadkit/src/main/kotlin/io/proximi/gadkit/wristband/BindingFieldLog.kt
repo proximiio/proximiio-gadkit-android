@@ -55,6 +55,8 @@ internal object BindingFieldLog {
         jobs = emptyList()
         MeasurementLog.latestRelayPosition = null
         if (!FieldLog.isEnabled) return
+        // The network at the start of the binding's lines (iOS 1.85.0, Metis T-1936).
+        NetworkFieldLog.logCurrent()
         val started = mutableListOf<Job>()
         started += scope.launch {
             val stream = StreamLog()

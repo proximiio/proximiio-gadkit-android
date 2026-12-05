@@ -17,9 +17,10 @@ import java.util.Locale
  *
  *     network: wifi|cellular|wired|other|none · expensive <bool> · constrained <bool>
  *
- * when the field log starts and at every change of one of the three values, and the parts that
+ * when the field log starts, when the log of a binding starts ([logCurrent]) and at every change of
+ * one of the three values, so a log can hold the same line twice in a row (as iOS). The parts that
  * [BindingFieldLog][io.proximi.gadkit.wristband.BindingFieldLog] appends to each `relay position:`
- * line ([positionParts]):
+ * line are [positionParts]:
  *
  *     · net wifi · wifi rssi <dBm> · bssid <aa:bb:cc:dd:ee:ff>
  *
@@ -109,7 +110,7 @@ internal object NetworkFieldLog {
         }
         runCatching { manager.registerDefaultNetworkCallback(networkCallback) }
             .onSuccess { callback = networkCallback }
-            .onFailure { FieldLog.log("network: not followed · ${it.javaClass.simpleName}") }
+            .onFailure { FieldLog.log("network log: not followed · ${it.javaClass.simpleName}") }
         // Data Saver turned on or off: the `constrained` value.
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -120,6 +121,11 @@ internal object NetworkFieldLog {
         runCatching {
             ContextCompat.registerReceiver(app, receiver, IntentFilter(ConnectivityManager.ACTION_RESTRICT_BACKGROUND_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         }.onSuccess { dataSaverReceiver = receiver }
+    }
+
+    /** Writes the `network:` line of the network now, when the log follows a binding (iOS 1.85.0). */
+    fun logCurrent() {
+        path?.let { FieldLog.log(line(it)) }
     }
 
     /** Writes the `network:` line when a value changed. */
