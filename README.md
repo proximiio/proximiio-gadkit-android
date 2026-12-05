@@ -1296,6 +1296,12 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
+No changes since 1.85.0.
+
+### [1.85.0] — 2026-12-05
+
+The port of iOS 1.85.0 (Metis T-1936, T-2033). SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
+
 - **Visible:** in List mode the rows of the journey list are white 50 % with a white 1.5 dp border and
   no shadow (before: white 85 % with a light shadow), so the colour behind the list pulls through more
   (RPR frame "4 · + List", the designer's note of 5 December, Metis T-2033). The frame's blur is not
