@@ -2,6 +2,7 @@ package io.proximi.gadkit.wristband
 
 import io.proximi.gadkit.MeasurementLog
 import io.proximi.gadkit.FieldLog
+import io.proximi.gadkit.NetworkFieldLog
 import io.proximi.sdk.blueiot.binding.BlueiotBindingDiagnostics
 import io.proximi.sdk.blueiot.binding.BlueiotBindingLink
 import io.proximi.sdk.blueiot.binding.BlueiotBindingState
@@ -22,7 +23,9 @@ import java.util.UUID
  *
  *     relay stream: open · binding <uuid> · <sse|ws|poll>
  *     relay stream: closed · binding <uuid> · <cause>
- *     relay position: ts <engine time, epoch ms> · age <ms>
+ *     relay position: ts <engine time, epoch ms> · age <ms> · net <type>[ · wifi rssi <dBm> · bssid <address>]
+ *
+ * The network parts come from [NetworkFieldLog] (1.85.0, Metis T-1936).
  *
  * A stream is open while the binding's link is online. The cause of a close is the state that
  * followed, plus the binding's last error when it has one. A position line is written for the first
@@ -74,7 +77,7 @@ internal object BindingFieldLog {
                 rate.position(now / 1000.0)?.let { FieldLog.log(it) }
                 if (!logsPosition(now, last)) return@collect
                 last = now
-                FieldLog.log(positionLine(sample.timestamp, System.currentTimeMillis()))
+                FieldLog.log(positionLine(sample.timestamp, System.currentTimeMillis(), NetworkFieldLog.positionParts()))
             }
         }
         if (logsStates) {
@@ -92,8 +95,12 @@ internal object BindingFieldLog {
     /** Whether a position at [now] gets a line, [last] being the time of the last line (milliseconds). */
     fun logsPosition(now: Long, last: Long?): Boolean = last == null || now - last >= POSITION_INTERVAL_MILLIS
 
-    /** "relay position: ts <engine ms> · age <ms>". */
-    fun positionLine(timestampMillis: Long, nowMillis: Long): String = "relay position: ts $timestampMillis · age ${nowMillis - timestampMillis}"
+    /**
+     * "relay position: ts <engine ms> · age <ms>", then [network]: the network parts of
+     * [NetworkFieldLog.positionParts] (" · net wifi · wifi rssi -61 · bssid …", 1.85.0).
+     */
+    fun positionLine(timestampMillis: Long, nowMillis: Long, network: String = ""): String =
+        "relay position: ts $timestampMillis · age ${nowMillis - timestampMillis}$network"
 
     /** Turns the binding states into the `relay stream:` lines. */
     class StreamLog {

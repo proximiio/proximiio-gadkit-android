@@ -1137,6 +1137,11 @@ relay, which stores it only when app logs are switched on there.
 - Since 1.50.1 `FieldLog.startUploading(context, binding)` also writes the lines of that binding to the
   log: `wristband:`, `wristband session:`, `binding diagnostics:`, `relay stream: open` / `closed` and one
   `relay position:` line every 5 s. The relay-api links the log to the wristband through them.
+- Since 1.85.0 the log also has the phone's network, for infra's Wi-Fi coverage map: a
+  `network: <type> · expensive <bool> · constrained <bool>` line when the log starts and at every
+  change, and ` · net <type>` at the end of each `relay position:` line. On Wi-Fi that line also has
+  ` · wifi rssi <dBm> · bssid <access point>`, with `-` for a value Android hides. For this the
+  library's manifest declares `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE`.
 - An upload runs 10 s after the start, then at each interval, and when the app goes to the background.
   It sends the lines written since the last accepted upload, whole lines only, up to 512 000 bytes per
   request and 8 requests per run.
@@ -1291,7 +1296,16 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.84.1.
+- **Field log:** the network of the phone, for a Wi-Fi coverage map of the museum (Metis T-1936). A
+  new line `network: wifi|cellular|wired|other|none · expensive <bool> · constrained <bool>` when the
+  log starts and at every change. Each `relay position:` line ends with ` · net <type>`; on Wi-Fi also
+  ` · wifi rssi <dBm> · bssid <access point>` (`-` when Android hides the value: the BSSID needs the
+  location permission and location on). The type is the first of Wi-Fi, cellular and Ethernet the
+  default network has, else `other`. `expensive` is a metered network and `constrained` is Data Saver.
+  No SSID and nothing about the visitor. Only while the field log is on. No change in the host app.
+- The library's manifest declares `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE`, normal
+  permissions that Android grants without a prompt. They are merged into the host app's manifest.
+  No new runtime permission.
 
 ### [1.84.1] — 2026-12-05
 

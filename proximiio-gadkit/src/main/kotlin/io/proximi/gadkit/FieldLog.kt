@@ -87,6 +87,8 @@ public object FieldLog {
         log("launch ${info.versionName} (${PackageInfoCompat.getLongVersionCode(info)}) $now")
         // The device model and the system version (iOS 1.52.0).
         log("device ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
+        // The `network:` line now and at each change (iOS 1.85.0, Metis T-1936).
+        NetworkFieldLog.start(context)
     }
 
     /**

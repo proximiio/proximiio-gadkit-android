@@ -4,6 +4,12 @@
 
     <!-- The venue is downloaded once; the relay-api streams the wristband's positions. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      The field log's network type and, on Wi-Fi, the RSSI and the access point (`NetworkFieldLog`,
+      1.85.0). Normal permissions: Android asks nothing.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!--
       The SDK keeps positioning alive in the background with a foreground service of type
