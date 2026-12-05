@@ -1291,6 +1291,12 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
+No changes since 1.84.1.
+
+### [1.84.1] — 2026-12-05
+
+SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
+
 - **Visible:** the Map | List toggle is in the middle of the map card's top, in both modes (before, at
   the leading edge). In List mode the journey list is cut 4 dp under the toggle: rows that scroll up no
   longer pass under it. The first row is where it was. From RPR's "List · scrolling" frame, sent by
