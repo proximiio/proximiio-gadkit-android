@@ -415,6 +415,13 @@ app whose flow starts on an enter event opens this flow when the journey starts 
 when a paused journey resumes. `sdk::geofenceEvents` as a function reference without an expected
 function type is ambiguous since SDK 6.0.0-beta.37; call the function.
 
+A host app that keeps its own list of the geofences the visitor is in replaces the list with the
+replayed enters each time it opens `geofenceEvents(replayingEntered = true)`. The replay holds an
+enter for each geofence the SDK counts as entered at that moment, and nothing for a geofence the
+visitor left while no flow was collected, for example during a pause. A list that only adds on an
+enter and removes on an exit keeps such a geofence until the app starts again. The other way is to
+keep no list: `sdk.enteredGeofenceIds()` is the SDK's own set at any time (1.86.0, Metis T-2034).
+
 ### The navigator
 
 `onNavigator` gives the host app the map library's `JourneyNavigator` that draws the journey. The
@@ -1142,6 +1149,11 @@ relay, which stores it only when app logs are switched on there.
   change, and ` · net <type>` at the end of each `relay position:` line. On Wi-Fi that line also has
   ` · wifi rssi <dBm> · bssid <access point>`, with `-` for a value Android hides. For this the
   library's manifest declares `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE`.
+- Since 1.86.0 the journey map writes `geofences inside: <n> · <name> (<id>), <name> (<id>), …` when
+  it opens and after each geofence event that changed the set; `geofences inside: 0` for none. The
+  set is `Proximiio.enteredGeofenceIds()`, the SDK's own set, ordered by name and then by id. A
+  geofence whose exit waits for `geofenceExitDelay` is still in it. `?` is the name of an id that is
+  not in the venue data, `-` a geofence without a name.
 - An upload runs 10 s after the start, then at each interval, and when the app goes to the background.
   It sends the lines written since the last accepted upload, whole lines only, up to 512 000 bytes per
   request and 8 requests per run.
@@ -1296,7 +1308,24 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.85.0.
+No changes since 1.86.0.
+
+### [1.86.0] — 2026-12-05
+
+The port of iOS 1.86.0 (Metis T-2034). SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
+
+- **Field log:** a `geofences inside:` line lists the geofences the SDK counts the visitor inside:
+  `geofences inside: <n> · <name> (<id>), <name> (<id>), …`, or `geofences inside: 0`. The journey map
+  (`ProximiMapView` and the journey screen of `ProximiMap`) writes it when it opens and after each
+  geofence event that changed the set. It reads `Proximiio.enteredGeofenceIds()`, not a list kept from
+  events, ordered by name and then by id. A geofence whose exit waits for `geofenceExitDelay` is still
+  in it. `?` is the name of an id that is not in the venue data, `-` a geofence without a name.
+- README, "Events": a host app that keeps its own list of entered geofences replaces it with the
+  replayed enters when it opens `geofenceEvents(replayingEntered = true)`, or reads
+  `sdk.enteredGeofenceIds()`. A list that only adds and removes on events keeps a geofence the visitor
+  left while no flow was collected, for example during a pause (field log of 5 December, Metis T-2034).
+  **Host apps on `ProximiMapView` with such a list: check it.**
+- No API, setting or manifest change.
 
 ### [1.85.0] — 2026-12-05
 

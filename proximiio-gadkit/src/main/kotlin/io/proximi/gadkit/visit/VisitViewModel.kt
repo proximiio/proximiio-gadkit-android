@@ -632,6 +632,12 @@ internal class VisitViewModel(
             val events = venue.sdk.geofenceEvents()
             // The stream does not repeat the geofences entered before it started.
             controller.enteredGeofenceIds = venue.sdk.enteredGeofenceIds()
+            // Field log: the SDK's own set, at the start and after each event that changed it (iOS
+            // 1.86.0, Metis T-2034).
+            val geofenceNames: Map<String, String?> =
+                if (FieldLog.isEnabled) venue.data.geofences().reversed().associate { it.id to it.name } else emptyMap()
+            val insideLog = GeofenceInsideLog()
+            insideLog.lineIfChanged(controller.enteredGeofenceIds, geofenceNames)?.let { FieldLog.log(it) }
             checkArrival()
             events.collect { event ->
                 when (event) {
@@ -639,6 +645,7 @@ internal class VisitViewModel(
                     is GeofenceEvent.Exited -> controller.enteredGeofenceIds -= event.geofence.id
                     else -> Unit
                 }
+                if (FieldLog.isEnabled) insideLog.lineIfChanged(venue.sdk.enteredGeofenceIds(), geofenceNames)?.let { FieldLog.log(it) }
                 // Only gallery geofences set the current gallery; the artwork geofences inside them do not.
                 when {
                     event is GeofenceEvent.Entered && event.geofence.isGallery -> {
