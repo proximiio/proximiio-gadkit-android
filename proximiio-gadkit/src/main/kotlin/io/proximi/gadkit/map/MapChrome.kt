@@ -697,7 +697,7 @@ internal fun MapListToggle(
     val shape = RoundedCornerShape(12.dp)
     Box(
         modifier
-            .size(width = 150.dp, height = 50.dp)
+            .size(width = 150.dp, height = MapListSelection.HEIGHT)
             .glassSurface(RoundedCornerShape(16.dp), strength)
             .padding(4.dp)
             .pointerInput(showsList, partWidth, isRtl) {
@@ -757,6 +757,9 @@ private fun RowScope.ToggleSegment(title: String, isSelected: Boolean, onClick: 
 internal object MapListSelection {
     /** The width of one part: the control is 150 dp wide with 4 dp of padding. */
     val PART_WIDTH = ((150 - 8) / 2).dp
+
+    /** The control's height. The journey list is cut under it (VisitScreen `LIST_TOP_EDGE`). */
+    val HEIGHT = 50.dp
 
     /** A finger that travels less than this is a tap. */
     val SLIDE_THRESHOLD = 8.dp

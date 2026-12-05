@@ -1291,7 +1291,11 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.84.0.
+- **Visible:** the Map | List toggle is in the middle of the map card's top, in both modes (before, at
+  the leading edge). In List mode the journey list is cut 4 dp under the toggle: rows that scroll up no
+  longer pass under it. The first row is where it was. From RPR's "List · scrolling" frame, sent by
+  Annina on 5 December. No change in the host app. Android leads here: iOS 1.84.0 still has the toggle
+  at the leading edge.
 
 ### [1.84.0] — 2026-12-04
 

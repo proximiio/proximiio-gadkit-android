@@ -106,7 +106,8 @@ internal fun VisitStopList(model: VisitViewModel, modifier: Modifier = Modifier)
 
     LazyColumn(
         modifier,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 90.dp, bottom = 20.dp),
+        // The list starts under the Map / List toggle and is cut there (VisitScreen `LIST_TOP_EDGE`).
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

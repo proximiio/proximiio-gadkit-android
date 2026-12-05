@@ -106,6 +106,7 @@ import io.proximi.gadkit.map.MapLoadingSpinner
 import io.proximi.gadkit.map.softEdges
 import io.proximi.gadkit.map.MapIcon
 import io.proximi.gadkit.map.MapListToggle
+import io.proximi.gadkit.map.MapListSelection
 import io.proximi.gadkit.map.RoundGlassButton
 import io.proximi.gadkit.map.StopInfoCard
 import io.proximi.gadkit.map.mapText
@@ -389,14 +390,27 @@ private fun RideOverlay(model: VisitViewModel) {
 /**
  * List mode: the stop list in place of the map, faded in, on a glass sheet of white at
  * [LIST_SHEET_ALPHA] that fills the map card. The sheet lies over the wash and the background, which
- * show through it (RPR, Metis T-2028).
+ * show through it (RPR, Metis T-2028). The list starts at [LIST_TOP_EDGE]: rows that scroll up are
+ * cut there and do not pass under the Map / List toggle (RPR's "List · scrolling" frame, Annina
+ * 2026-12-05).
  */
 @Composable
 private fun ListOverlay(model: VisitViewModel) {
     AnimatedVisibility(model.showsList, enter = fadeIn(), exit = fadeOut()) {
-        VisitStopList(model, Modifier.fillMaxSize().background(Palette.white.copy(alpha = LIST_SHEET_ALPHA)))
+        Box(Modifier.fillMaxSize().background(Palette.white.copy(alpha = LIST_SHEET_ALPHA))) {
+            VisitStopList(model, Modifier.fillMaxSize().padding(top = LIST_TOP_EDGE))
+        }
     }
 }
+
+/** The controls' distance from the map card's top edge (see [CardOverlay]). */
+private val CONTROLS_TOP = 32.dp
+
+/**
+ * Where the journey list is cut: 4 dp under the Map / List toggle. The first row stays 90 dp under the
+ * card's top edge, as before 1.84.1 (`VisitStopList` adds 4 dp).
+ */
+internal val LIST_TOP_EDGE = CONTROLS_TOP + MapListSelection.HEIGHT + 4.dp
 
 /**
  * The glass sheet behind the journey list (iOS `VisitView.listSheetOpacity`): white 26 %, within RPR's
@@ -407,8 +421,9 @@ internal const val LIST_SHEET_ALPHA = 0.26f
 
 /**
  * Controls inside the map card: the toggle and search at the top, compass and floor at the
- * trailing edge, the stop card at the bottom. In List mode the toggle stays left and the rest
- * is hidden (PM review 2026-10-12).
+ * trailing edge, the stop card at the bottom. The toggle is in the middle in both modes (RPR's
+ * "List · scrolling" frame, Annina 2026-12-05; before 1.84.1 at the leading edge). In List mode the
+ * rest is hidden (PM review 2026-10-12).
  */
 @Composable
 private fun CardOverlay(model: VisitViewModel) {
@@ -417,7 +432,7 @@ private fun CardOverlay(model: VisitViewModel) {
     // As the Figma frame 10889:108085 (iOS 1.27.1, 1.28.0): 21 dp from the card's sides, the controls
     // 32 dp below its top edge (17 dp below the drag handle; Nagarro, 2026-10-30: they sat too close to
     // it), the stop card 23 dp above its bottom edge and 12 dp under the buttons.
-    Column(Modifier.fillMaxSize().padding(start = 21.dp, end = 21.dp, top = 32.dp, bottom = 23.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 21.dp, end = 21.dp, top = CONTROLS_TOP, bottom = 23.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The free height above the bottom buttons: a long amenity list scrolls within it (iOS 1.24.1).
         // A box, not a row: the amenity list under search may reach under the toggle's column, so its
         // width does not add to the toggle's (iOS 1.30.1: in a row the two were wider than a narrow
@@ -427,7 +442,7 @@ private fun CardOverlay(model: VisitViewModel) {
                 MapListToggle(
                     showsList = !isMap,
                     onChange = { model.mode = if (it) VisitMode.LIST else VisitMode.MAP },
-                    modifier = Modifier.align(Alignment.TopStart),
+                    modifier = Modifier.align(Alignment.TopCenter),
                     strength = if (isMap) GlassStrength.Frosted else GlassStrength.Subtle,
                 )
             }
