@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.83.0")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.87.1")
 }
 ```
 
@@ -1309,6 +1309,13 @@ under a heading with the version and the date; `[Unreleased]` then says that not
   whether the host app has to do something.
 
 ### [Unreleased]
+
+No changes since 1.87.1.
+
+### [1.87.1] — 2026-12-06
+
+Android first; iOS 1.87.1 gets the same behaviour (Metis K-67, K-68, T-2037). SDK 6.0.0-beta.43 and
+Map 6.0.0-beta.40 unchanged.
 
 - **Visible:** on the maps the services "Ticketing", "Theatre Ticketing" and "Bag Check" get the
   design's marker, the white circle with the `#EEEDED` border, around the icon of their amenity, as
