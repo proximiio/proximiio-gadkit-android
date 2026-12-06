@@ -984,7 +984,7 @@ val configuration = GadConfiguration(
 | `showsStopNumbers` | `false` | `true` shows the number of a journey artwork in its marker on the map, on the stop card and in the list. `false` shows the same circles without the number. The badge of grouped markers keeps its count. |
 | `showsStopIcons` | `true` | Draws a pin in the marker of a journey artwork on the map and in the badge of its row in the journey list (since 1.60.0) while `showsStopNumbers` is `false`: white on the red circle of the current artwork, dark in the others. `false` shows the circles alone. |
 | `shapesGalleryLabelsByType` | `false` (`true` in 1.61.0 to 1.63.0) | Draws a gallery's name label on the journey map in the shape of the gallery's type: a pill for a single-artist gallery, a rectangle with square corners for a thematic one. The type is the title of the amenity of the gallery's POI. A gallery of no known type has the pill. `false` draws every label as a pill, as before 1.61.0. |
-| `usesVenueAmenityIcons` | `true` | Draws the amenity kinds (toilet, café, restaurant, help desk, prayer room, stairs, lift, museum shop, theatre) with the icon of their amenity in the venue data, tinted, and on the maps in the white circle marker. The bundled glyph is drawn when the amenity has no icon, and in lists and chips when two amenities of one kind have a place. `false` draws the bundled glyphs, as up to 1.67.0. |
+| `usesVenueAmenityIcons` | `true` | Draws the amenity kinds (toilet, café, restaurant, help desk, prayer room, stairs, lift, museum shop, theatre) with the icon of their amenity in the venue data, tinted, and on the maps in the white circle marker. The bundled glyph is drawn when the amenity has no icon, and in lists and chips when two amenities of one kind have a place. `false` draws the bundled glyphs, as up to 1.67.0. Ticketing and bag check are no kind: the maps draw the icon of their amenity in the white circle with either value. |
 | `usesVenueAmenityTitles` | `true` | Names the amenity kinds (toilet, café, restaurant, help desk, prayer room, stairs, lift, museum shop, theatre) with the title of their amenity in the venue data, in the app language (`title_i18n`). The library's text is shown when the data has no title in the app language, and when two amenities of one kind have a place. `false` shows the library's texts, as up to 1.69.0. |
 | `venueDataLanguage` | `"en"` | The language of the untagged `title` of an amenity. The untagged title names a kind only in this language. An empty string never uses it. |
 | `wristbandTransport` | `AUTOMATIC` | The transport of the wristband positions for the binding the library creates: `AUTOMATIC` (WebSocket first, Server-Sent Events when a WebSocket cannot be opened), `WEB_SOCKET` or `SERVER_SENT_EVENTS` (as up to 1.68.0). A host app with its own `BlueiotWristbandBinding` sets `BlueiotBindingConfiguration.transport` itself. |
@@ -1310,7 +1310,18 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.87.0.
+- **Visible:** on the maps the services "Ticketing", "Theatre Ticketing" and "Bag Check" get the
+  design's marker, the white circle with the `#EEEDED` border, around the icon of their amenity, as
+  the other services have (Metis K-67). They match by the amenity's title (`ticket`, `bag check`).
+  They are no amenity kind: no shortcut, no legend entry, no change in the lists.
+- **Visible:** "Theatre Ticketing" no longer counts as the kind theatre; it is drawn and listed as
+  "Ticketing" is, also on the Explore Museum map. The Theatre shortcut and legend lead to the theatre
+  only, and the theatre's lists take its data icon again.
+- **Visible:** a data icon that has its own circle in the image (more than 30 % of its pixels opaque
+  and light) is drawn on the maps as it is, not in a second circle, and the lists keep the bundled
+  glyph for its kind. The GAD data's icons are dark glyphs on a transparent background, so nothing
+  changes for them.
+- No change in the host app's source.
 
 ### [1.87.0] — 2026-12-05
 

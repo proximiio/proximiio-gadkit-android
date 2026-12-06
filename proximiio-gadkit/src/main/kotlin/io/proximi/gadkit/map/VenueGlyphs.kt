@@ -62,8 +62,10 @@ internal object VenueGlyphs {
      */
     fun update(amenities: List<ProximiioAmenity>, used: Set<String>, icons: Map<String, Bitmap>, enabled: Boolean): Boolean {
         if (!enabled) return set(emptyMap())
+        // An icon with its own circle is no glyph: tinted, it would be a dark disc.
+        val plain = icons.filterValues { !hasOwnBackground(it) }
         val glyphs = mutableMapOf<GadIcon, Bitmap>()
-        for ((kind, id) in amenityIds(amenities, used, icons.keys)) icons[id]?.let { glyphs[kind.gadIcon] = it }
+        for ((kind, id) in amenityIds(amenities, used, plain.keys)) plain[id]?.let { glyphs[kind.gadIcon] = it }
         return set(glyphs)
     }
 
@@ -109,7 +111,31 @@ internal object VenueGlyphs {
         return Box(box.left + (box.width - fittedWidth) / 2, box.top + (box.height - fittedHeight) / 2, fittedWidth, fittedHeight)
     }
 
+    /**
+     * Whether a data icon brings its own background, such as a marker circle drawn into the image
+     * (Metis K-67): more than 30 % of its pixels are opaque and light. A glyph of the GAD data is
+     * dark on a transparent background. Such an icon is drawn as it is, not in a second circle, and
+     * is not taken as a glyph.
+     */
+    fun hasOwnBackground(icon: Bitmap): Boolean {
+        val pixels = IntArray(icon.width * icon.height)
+        runCatching { icon.getPixels(pixels, 0, icon.width, 0, 0, icon.width, icon.height) }.onFailure { return false }
+        return hasOwnBackground(pixels)
+    }
+
+    /** [hasOwnBackground] of ARGB [pixels]. Pure; covered by tests. */
+    fun hasOwnBackground(pixels: IntArray): Boolean {
+        if (pixels.isEmpty()) return false
+        val light = pixels.count { pixel ->
+            (pixel ushr 24) >= LIGHT && (pixel shr 16 and 0xFF) >= LIGHT && (pixel shr 8 and 0xFF) >= LIGHT && (pixel and 0xFF) >= LIGHT
+        }
+        return light * 10 > pixels.size * 3
+    }
+
     // Plain numbers: the unit tests load this object without Android graphics.
     private const val MARKER_STROKE = 0xFFEEEDED.toInt()
     private const val MARKER_GLYPH = 0xFF2B2B2B.toInt()
+
+    /** The least alpha and colour component of an opaque, light pixel ([hasOwnBackground]). */
+    private const val LIGHT = 200
 }

@@ -64,17 +64,23 @@ internal object MapStyle {
      * A kind the design draws ([AmenityKind]) gets the design's marker (PM 2026-10-14, "Amenity icons
      * larger") at the size of the data's icon: the white circle around the amenity's own icon (PM,
      * 2026-11-22: the icons are edited in the portal). Without a data icon, or with [venueIcons] false
-     * (`GadSettings.usesVenueAmenityIcons`), the circle holds the bundled glyph. Other amenities, such
-     * as artworks and galleries, keep their icon.
+     * (`GadSettings.usesVenueAmenityIcons`), the circle holds the bundled glyph. A service without a
+     * kind, such as "Ticketing" or "Bag Check" ([AmenityKind.hasMarker]), gets the circle around its
+     * data icon (Metis K-67). Other amenities, such as artworks and galleries, keep their icon.
+     *
+     * A data icon that has its own circle in the image ([VenueGlyphs.hasOwnBackground]) is drawn as
+     * it is, not in a second circle.
      */
     fun amenityImage(amenity: ProximiioAmenity, context: Context, venueIcons: Boolean = true): Bitmap? {
         val icon = dataIcon(amenity)
-        val marker = AmenityKind.kind(amenity.id, amenity.title)?.gadIcon?.marker ?: return icon
+        if (!AmenityKind.hasMarker(amenity.id, amenity.title)) return icon
+        val marker = AmenityKind.kind(amenity.id, amenity.title)?.gadIcon?.marker
         val (width, height) = styleIconSize(icon?.width, icon?.height)
-        if (venueIcons && icon != null) {
+        if (icon != null && (venueIcons || marker == null)) {
+            if (VenueGlyphs.hasOwnBackground(icon)) return icon
             return render(context, width, height) { canvas, density -> VenueGlyphs.drawMarker(canvas, icon, width * density, height * density) }
         }
-        val drawable = ContextCompat.getDrawable(context, marker) ?: return icon
+        val drawable = marker?.let { ContextCompat.getDrawable(context, it) } ?: return icon
         return render(context, width, height) { canvas, density ->
             drawable.setBounds(0, 0, (width * density).roundToInt(), (height * density).roundToInt())
             drawable.draw(canvas)

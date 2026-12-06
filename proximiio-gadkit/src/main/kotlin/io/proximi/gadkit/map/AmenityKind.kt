@@ -74,13 +74,36 @@ internal enum class AmenityKind(
 
         /**
          * The kind an amenity's id and title name, or `null`. The data's variants for a visited stop
-         * or a destination ("Womens restroom visited") are left out. Pure; covered by tests.
+         * or a destination ("Womens restroom visited") are left out, and so are the services of
+         * [MARKER_ONLY]: "Theatre Ticketing" is no theatre. Pure; covered by tests.
          */
         fun kind(forAmenityId: String, title: String?): AmenityKind? {
-            val text = "$forAmenityId ${title ?: ""}".lowercase()
-            if (listOf("visited", "destination", "distination").any { text.contains(it) }) return null
+            val text = text(forAmenityId, title) ?: return null
+            if (MARKER_ONLY.any { text.contains(it) }) return null
             return entries.firstOrNull { it.matches(text) }
         }
+
+        /**
+         * Whether the map draws the design's marker for the amenity: the amenity has a kind, or it is
+         * a service of [MARKER_ONLY]. Pure; covered by tests.
+         */
+        fun hasMarker(forAmenityId: String, title: String?): Boolean {
+            val text = text(forAmenityId, title) ?: return false
+            return MARKER_ONLY.any { text.contains(it) } || entries.any { it.matches(text) }
+        }
+
+        /** The lower-case amenity id and title, or `null` for the data's variant of a visited stop or a destination. */
+        private fun text(forAmenityId: String, title: String?): String? {
+            val text = "$forAmenityId ${title ?: ""}".lowercase()
+            return if (listOf("visited", "destination", "distination").any { text.contains(it) }) null else text
+        }
+
+        /**
+         * Lower-case fragments of the services that get the map marker but are no kind: no shortcut,
+         * no legend entry and no glyph in the lists. "Ticketing", "Theatre Ticketing" and "Bag Check"
+         * (Metis K-67, operator 2026-12-06).
+         */
+        private val MARKER_ONLY = listOf("ticket", "bag check")
 
         /**
          * Shortcuts shown as chips on the map. The other kinds are a shortcut only when the data

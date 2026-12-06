@@ -4,6 +4,7 @@ import io.proximi.sdk.core.model.ProximiioAmenity
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -60,8 +61,48 @@ class AmenityIconTest {
             "Artwork" to null,
             "Gallery" to null,
             "Escalator" to null,
+            "Ticketing" to null,
+            "Theatre Ticketing" to null,
+            "Bag Check" to null,
         )
         for ((title, kind) in cases) assertEquals(kind, AmenityKind.kind("org:id", title), title)
+    }
+
+    /**
+     * Metis K-67: "Ticketing", "Theatre Ticketing" and "Bag Check" get the map marker, without a kind;
+     * artworks, galleries and the visited variants do not.
+     */
+    @Test
+    fun servicesWithoutAKindGetTheMarker() {
+        val marked = listOf("Ticketing", "Theatre Ticketing", "Bag Check", "Toilet", "Theatre", "Helpdesk")
+        for (title in marked) assertTrue(AmenityKind.hasMarker("org:id", title), title)
+        val plain = listOf("Artwork", "Gallery", "Thematic Gallery", "Escalator", "Ticketing visited", "Womens restroom visited")
+        for (title in plain) assertFalse(AmenityKind.hasMarker("org:id", title), title)
+    }
+
+    /**
+     * Metis K-67: an icon uploaded with its marker circle in the image is drawn as it is. The GAD
+     * data's glyphs are dark on a transparent background.
+     */
+    @Test
+    fun anIconWithItsOwnCircleIsKnown() {
+        val side = 30
+        fun icon(pixel: (Int, Int) -> Int) = IntArray(side * side) { pixel(it % side, it / side) }
+        fun inCircle(x: Int, y: Int, radius: Double) = Math.hypot(x - side / 2.0 + 0.5, y - side / 2.0 + 0.5) <= radius
+        val dark = 0xFF2B2B2B.toInt()
+        val glyph = icon { x, y -> if (x in 8..21 && y in 8..21) dark else 0 }
+        val circled = icon { x, y ->
+            when {
+                x in 8..21 && y in 8..21 -> dark
+                inCircle(x, y, 14.5) -> 0xFFFFFFFF.toInt()
+                else -> 0
+            }
+        }
+        val whiteGlyph = icon { x, y -> if (x in 10..19 && y in 10..19) 0xFFFFFFFF.toInt() else 0 }
+        assertFalse(VenueGlyphs.hasOwnBackground(glyph))
+        assertTrue(VenueGlyphs.hasOwnBackground(circled))
+        assertFalse(VenueGlyphs.hasOwnBackground(whiteGlyph))
+        assertFalse(VenueGlyphs.hasOwnBackground(IntArray(0)))
     }
 
     /**
