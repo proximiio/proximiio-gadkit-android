@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.87.1")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.87.2")
 }
 ```
 
@@ -1309,6 +1309,12 @@ under a heading with the version and the date; `[Unreleased]` then says that not
   whether the host app has to do something.
 
 ### [Unreleased]
+
+No changes since 1.87.2.
+
+### [1.87.2] — 2026-12-08
+
+Android only (Metis T-2045). SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
 
 - For the Proximi GAD app only, behind `@ProximiGadAppApi`: `ProximiMap.endJourneyNotification()`
   removes the journey notification now, also while the app is in the background, where the journey
