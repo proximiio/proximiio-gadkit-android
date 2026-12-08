@@ -29,6 +29,9 @@ import io.proximi.gadkit.ui.AppLanguage
  * the SDK runs the service and rebuilds its notification. Updates follow
  * [VisitActivity.shouldSend]; [end] removes the notification. Without the notification permission
  * nothing is shown, as iOS shows nothing with Live Activities turned off.
+ *
+ * [endAll] removes the notification of the visits so far at once, also in the background, where the
+ * journey screen closes only when the app comes back ([io.proximi.gadkit.ProximiMap.endJourneyNotification]).
  */
 internal class VisitNotification(
     context: Context,
@@ -45,7 +48,11 @@ internal class VisitNotification(
     private var lastUpdate = 0L
     private var isShowing = false
 
+    /** The number of this visit; [endAll] ends the visits up to it. */
+    private val visit = nextVisit()
+
     fun update(state: VisitActivityState) {
+        if (isEnded(visit)) return
         val now = clock()
         val seconds = (now - lastUpdate) / 1000.0
         if (!VisitActivity.shouldSend(state, lastState, if (lastState == null) Double.MAX_VALUE else seconds, minimumIntervalSeconds)) return
@@ -127,8 +134,37 @@ internal class VisitNotification(
         system.createNotificationChannel(channel)
     }
 
-    private companion object {
-        const val CHANNEL_ID = "visit"
-        const val NOTIFICATION_ID = 2_001
+    internal companion object {
+        private const val CHANNEL_ID = "visit"
+        private const val NOTIFICATION_ID = 2_001
+
+        /** The number of the latest visit ([nextVisit]). */
+        @Volatile private var visits = 0L
+
+        /** The visits up to this number post no more updates ([endAll]). */
+        @Volatile private var endedThrough = 0L
+
+        /** A number for a new visit, higher than the numbers before. */
+        @Synchronized
+        internal fun nextVisit(): Long = ++visits
+
+        /**
+         * Removes the notification now and ends the visits so far: they post no more updates. A
+         * visit started later posts again.
+         */
+        fun endAll(context: Context) {
+            endVisitsSoFar()
+            NotificationManagerCompat.from(context.applicationContext).cancel(NOTIFICATION_ID)
+            FieldLog.log("visit notification: ended by the app")
+        }
+
+        /** The visits so far post no more updates. Covered by tests. */
+        @Synchronized
+        internal fun endVisitsSoFar() {
+            endedThrough = visits
+        }
+
+        /** Whether [endAll] ended the visit numbered [visit]. Covered by tests. */
+        internal fun isEnded(visit: Long): Boolean = visit <= endedThrough
     }
 }

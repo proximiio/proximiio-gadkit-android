@@ -1272,7 +1272,7 @@ passes the SDK's journey validation. `gad.listJourneys` logs the current list.
 | `ProximiMapView.Options` (`OptionSet`, `.all`) | `Set<ProximiMapView.Option>` (`Option.ALL`) | `.liveActivity` is `JOURNEY_NOTIFICATION`. |
 | `ProximiExploreView(sdk:settings:onPlayVideo:)` | `ProximiExploreView(sdk, modifier, settings, onPlayVideo)` | `onPlayVideo` gets the gallery's `remote_id` (`nil` / `null` when it has none) and its POI id; `nil` / `null` for the function hides the button. |
 | `ProximiJourney(kind:artworks:)`, `Codable` | `ProximiJourney.ofArtworks(artworks, kind)`, `toJson()`, `fromJson(text)` | Same JSON. |
-| `@_spi(GADApp) ProximiMap.sdk`, `wristbandBindingStates()` | `@ProximiGadAppApi` `sdk`, `wristbandBindingStates()`, `postNotification(…)` | The Proximi GAD app posts its notifications on the library's channel `alerts`. |
+| `@_spi(GADApp) ProximiMap.sdk`, `wristbandBindingStates()` | `@ProximiGadAppApi` `sdk`, `wristbandBindingStates()`, `postNotification(…)`, `endJourneyNotification()` | The Proximi GAD app posts its notifications on the library's channel `alerts`. `endJourneyNotification()` has no iOS counterpart: the iOS app ends the visit Live Activity with ActivityKit. |
 | `onNavigator`: the previous navigator's `events` streams finish | The previous navigator's `events` flow never completes | The host app cancels its collection. A recreated activity keeps the navigator and does not call `onNavigator` again. |
 | `ProximiJourney(kind:journey:)` | `ProximiJourney.ofJourney(journey, kind)` | |
 | `ProximiioConfiguration.withGADGeofencing(_:)` | `ProximiioConfiguration.withGadGeofencing(settings)` | |
@@ -1310,7 +1310,13 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.87.1.
+- For the Proximi GAD app only, behind `@ProximiGadAppApi`: `ProximiMap.endJourneyNotification()`
+  removes the journey notification now, also while the app is in the background, where the journey
+  closes only when the app comes back. The journey opened so far posts no more updates; the next
+  journey opened posts again. The journey stays stored. The app calls it when the relay-api closes the
+  wristband for a reason that ends the visit, such as a returned wristband (Metis T-2045). The iOS
+  app ends the visit Live Activity itself, so iOS needs no change in the package.
+- No change for host apps.
 
 ### [1.87.1] — 2026-12-06
 

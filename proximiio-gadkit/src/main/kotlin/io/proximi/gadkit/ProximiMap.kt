@@ -22,6 +22,7 @@ import io.proximi.gadkit.visit.JourneyStop
 import io.proximi.gadkit.visit.StopState
 import io.proximi.gadkit.visit.VisitEvent
 import io.proximi.gadkit.visit.VisitMeta
+import io.proximi.gadkit.visit.VisitNotification
 import io.proximi.gadkit.visit.VisitPlan
 import io.proximi.gadkit.visit.VisitStore
 import io.proximi.gadkit.visit.toCore
@@ -501,6 +502,18 @@ public class ProximiMap(
     @ProximiGadAppApi
     public fun postNotification(tag: String, title: String, body: String, group: String) {
         LocalNotices.post(context, LocalNotice(tag, title, UiText.Verbatim(body), group), APP_NOTIFICATION_ID)
+    }
+
+    /**
+     * Removes the journey notification now, also while the app is in the background, where the
+     * journey closes only when the app comes back ([close]). The journey opened so far posts no
+     * more updates; the next journey opened posts again. The journey stays stored. The Proximi GAD
+     * app calls it when the relay-api closes the wristband for a reason that ends the visit, as the
+     * iOS app ends the visit Live Activity (Metis T-2045).
+     */
+    @ProximiGadAppApi
+    public fun endJourneyNotification() {
+        VisitNotification.endAll(context)
     }
 
     /**
