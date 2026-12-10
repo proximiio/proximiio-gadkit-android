@@ -47,7 +47,7 @@ public object FieldLog {
     private const val TAG = "GAD"
 
     /** The version of the library, sent with each upload. iOS `FieldLog.packageVersion`. */
-    public const val PACKAGE_VERSION: String = "1.88.0"
+    public const val PACKAGE_VERSION: String = "1.88.1"
 
     /** The thread of every read and write of the file and of the place of the upload. */
     internal val writer = lazy { Executors.newSingleThreadExecutor { Thread(it, "gad-field-log").apply { isDaemon = true } } }
@@ -174,6 +174,17 @@ public object FieldLog {
         set(value) {
             EndedSessionRelease.isEnabled = value
         }
+
+    /**
+     * Whether the library measures the network while it follows a binding that has a session, for
+     * the `network: positions …` line every 30 s and the `network connection:` line every minute
+     * (1.88.1, Metis K-83). `true` by default. The measurement sends `GET <relay>/v1/meta` with the
+     * app token and `GET <Proximi.io API>` every 10 s, and once a minute one more of each on a new
+     * connection. `false` sends none of them; the other network lines stay. Nothing is measured while
+     * [isEnabled] is `false`. Set it before [startUploading] or `ProximiMap.start`.
+     */
+    @Volatile
+    public var measuresNetwork: Boolean = true
 
     /** The lines of [bind] around [bind]. A cancelled bind is logged and thrown on. Covered by tests. */
     internal suspend fun logged(tagID: String, bind: suspend () -> BlueiotBindingSession): BlueiotBindingSession {

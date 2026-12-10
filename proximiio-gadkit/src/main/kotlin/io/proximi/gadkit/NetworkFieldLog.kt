@@ -15,10 +15,12 @@ import java.util.Locale
  * The network of the phone in the field log, for infra's Wi-Fi coverage map of the museum (Metis
  * T-1936, GADKit 1.85.0, as iOS):
  *
- *     network: wifi|cellular|wired|other|none · expensive <bool> · constrained <bool>
+ *     network: wifi|cellular|wired|other|none · expensive <bool> · constrained <bool> · validated <bool>
  *
  * when the field log starts, when the log of a binding starts ([logCurrent]) and at every change of
- * one of the three values, so a log can hold the same line twice in a row (as iOS). The parts that
+ * one of the four values, so a log can hold the same line twice in a row (as iOS). `validated` is
+ * Android only (1.88.1, Metis K-83): Android checked that the network reaches the internet; a Wi-Fi
+ * without internet is `validated false`. The parts that
  * [BindingFieldLog][io.proximi.gadkit.wristband.BindingFieldLog] appends to each `relay position:`
  * line are [positionParts]:
  *
@@ -30,13 +32,25 @@ import java.util.Locale
  * written. The BSSID is the address of the museum's access point (the operator agreed on 2026-12-05);
  * without the location permission or with location off Android hides it and the part is `bssid -`.
  * The SSID is not logged.
+ *
+ * On Wi-Fi a move to another access point of the same network is a roam line (1.88.1, Metis K-83):
+ *
+ *     network: wifi roam · by bssid|by channel · <MHz> MHz · rssi <dBm>
+ *
+ * `by bssid` when Android shows the BSSID and it changed; without the BSSID, `by channel` when the
+ * Wi-Fi frequency changed, which needs no permission. A roam to an access point on the same channel
+ * is then not seen. The line has neither BSSID nor SSID. The library reads the Wi-Fi at each change of
+ * the default network, at each `relay position:` line and every second while it measures the network.
  */
 internal object NetworkFieldLog {
     /** The type of the default network, in the words of the line. */
     enum class Kind(val word: String) { WIFI("wifi"), CELLULAR("cellular"), WIRED("wired"), OTHER("other"), NONE("none") }
 
     /** The values of the `network:` line. */
-    data class Path(val kind: Kind, val expensive: Boolean, val constrained: Boolean)
+    data class Path(val kind: Kind, val expensive: Boolean, val constrained: Boolean, val validated: Boolean = false)
+
+    /** The access point of the Wi-Fi: BSSID (`null` when hidden), frequency in MHz and RSSI in dBm. */
+    data class WifiPoint(val bssid: String?, val frequency: Int?, val rssi: Int?)
 
     /** The RSSI Android gives when it does not know it (`WifiInfo.INVALID_RSSI`, not public). */
     private const val INVALID_RSSI = -127
@@ -46,6 +60,7 @@ internal object NetworkFieldLog {
 
     @Volatile
     private var path: Path? = null
+    private var wifiPoint: WifiPoint? = null
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var dataSaverReceiver: BroadcastReceiver? = null
     @Suppress("StaticFieldLeak") // The application context.
@@ -60,8 +75,49 @@ internal object NetworkFieldLog {
         else -> Kind.OTHER
     }
 
-    /** "network: wifi · expensive false · constrained false". */
-    fun line(path: Path): String = "network: ${path.kind.word} · expensive ${path.expensive} · constrained ${path.constrained}"
+    /** "network: wifi · expensive false · constrained false · validated true". */
+    fun line(path: Path): String =
+        "network: ${path.kind.word} · expensive ${path.expensive} · constrained ${path.constrained} · validated ${path.validated}"
+
+    /** [point] with a hidden or blank BSSID as `null`, an unknown RSSI as `null` and the BSSID in lower case. */
+    fun cleaned(point: WifiPoint): WifiPoint = WifiPoint(
+        bssid = point.bssid?.lowercase(Locale.ROOT)?.takeIf { it != HIDDEN_BSSID && it.isNotBlank() },
+        frequency = point.frequency?.takeIf { it > 0 },
+        rssi = point.rssi?.takeIf { it != INVALID_RSSI },
+    )
+
+    /**
+     * The roam line when the phone moved from [previous] to [next] on the same Wi-Fi, else `null`.
+     * [previous] `null` is the first point after joining a Wi-Fi: no roam. Pure; covered by tests.
+     */
+    fun roamLine(previous: WifiPoint?, next: WifiPoint): String? {
+        previous ?: return null
+        val by = when {
+            previous.bssid != null && next.bssid != null -> if (previous.bssid != next.bssid) "by bssid" else return null
+            previous.frequency != null && next.frequency != null && previous.frequency != next.frequency -> "by channel"
+            else -> return null
+        }
+        return "network: wifi roam · $by · ${next.frequency ?: "-"} MHz · rssi ${next.rssi ?: "-"}"
+    }
+
+    /**
+     * The network as the network panel writes it, as iOS `NetworkPanelModel.describe`: "Wi-Fi",
+     * "cellular, expensive", "no network"; "-" before the field log started. Pure; covered by tests.
+     */
+    fun pathText(path: Path?): String = when (path?.kind) {
+        null -> "-"
+        Kind.NONE -> "no network"
+        else -> NetworkMeasurements.describe(
+            wifi = path.kind == Kind.WIFI,
+            cellular = path.kind == Kind.CELLULAR,
+            ethernet = path.kind == Kind.WIRED,
+            isExpensive = path.expensive,
+            isConstrained = path.constrained,
+        )
+    }
+
+    /** [pathText] of the network now. */
+    fun pathText(): String = pathText(path)
 
     /**
      * The parts after `age` in a `relay position:` line: " · net <kind>", and on Wi-Fi
@@ -79,13 +135,30 @@ internal object NetworkFieldLog {
     fun positionParts(): String {
         val kind = path?.kind ?: return ""
         if (kind != Kind.WIFI) return positionParts(kind, null, null)
+        val point = readWifi()
+        return positionParts(kind, point?.rssi, point?.bssid)
+    }
+
+    /** Reads the Wi-Fi now and writes the roam line when the access point changed. Nothing off Wi-Fi. */
+    fun checkRoam() {
+        if (path?.kind == Kind.WIFI) readWifi()
+    }
+
+    /** The Wi-Fi now, `null` when it cannot be read. Writes the roam line when the access point changed. */
+    @Synchronized
+    private fun readWifi(): WifiPoint? {
         val wifi = context?.applicationContext?.getSystemService(WifiManager::class.java)
         // `connectionInfo` is deprecated since API 31 for apps that also want the network's
-        // capabilities; it still gives the RSSI, and the BSSID with the location permission, on
-        // every API level of the library (26 and later).
+        // capabilities; it still gives the RSSI and the frequency, and the BSSID with the location
+        // permission, on every API level of the library (26 and later).
         @Suppress("DEPRECATION")
-        val info = runCatching { wifi?.connectionInfo }.getOrNull()
-        return positionParts(kind, info?.rssi, info?.bssid)
+        val info = runCatching { wifi?.connectionInfo }.getOrNull() ?: return null
+        val point = cleaned(WifiPoint(info.bssid, info.frequency, info.rssi))
+        // Before the phone joins, Android gives no frequency: not a point to compare with.
+        if (point.frequency == null && point.bssid == null) return point
+        roamLine(wifiPoint, point)?.let { FieldLog.log(it) }
+        wifiPoint = point
+        return point
     }
 
     /**
@@ -140,9 +213,14 @@ internal object NetworkFieldLog {
             ),
             expensive = capabilities != null && !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
             constrained = manager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED,
+            validated = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
         )
-        if (next == path) return
-        path = next
-        FieldLog.log(line(next))
+        if (next.kind != Kind.WIFI) wifiPoint = null
+        if (next != path) {
+            path = next
+            FieldLog.log(line(next))
+        }
+        // A roam changes the capabilities too (the signal strength, the Wi-Fi info).
+        if (next.kind == Kind.WIFI) readWifi()
     }
 }

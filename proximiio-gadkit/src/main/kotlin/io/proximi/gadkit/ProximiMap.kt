@@ -283,6 +283,8 @@ public class ProximiMap(
             } else {
                 VenueService.start(context, configuration, session.binding).also { started ->
                     this.venue = started
+                    // The `api` parts of the network lines (1.88.1, Metis K-83).
+                    runCatching { java.net.URI(configuration.apiBaseUrl) }.getOrNull()?.let { NetworkMeasurements.shared.useApi(it) }
                     BindingFieldLog.follow(session.binding, logsStates = false)
                     FieldLog.startUploading(
                         context, configuration.relayEndpoint.baseUrl, configuration.relayApiAppToken,

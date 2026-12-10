@@ -3,6 +3,7 @@ package io.proximi.gadkit.wristband
 import io.proximi.gadkit.MeasurementLog
 import io.proximi.gadkit.FieldLog
 import io.proximi.gadkit.NetworkFieldLog
+import io.proximi.gadkit.NetworkMeasurements
 import io.proximi.sdk.blueiot.binding.BlueiotBindingDiagnostics
 import io.proximi.sdk.blueiot.binding.BlueiotBindingLink
 import io.proximi.sdk.blueiot.binding.BlueiotBindingState
@@ -57,6 +58,9 @@ internal object BindingFieldLog {
         if (!FieldLog.isEnabled) return
         // The network at the start of the binding's lines (iOS 1.85.0, Metis T-1936).
         NetworkFieldLog.logCurrent()
+        // The relay and API response times and the ends of the relay stream (1.88.1, Metis K-83).
+        NetworkMeasurements.shared.follow(binding)
+        StreamEndLog.install()
         val started = mutableListOf<Job>()
         started += scope.launch {
             val stream = StreamLog()

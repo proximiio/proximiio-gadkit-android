@@ -235,6 +235,8 @@ public fun ProximiMapView(
     // activity's view model outlives it): a new view would build that journey's screen once more.
     var isStarted by remember { mutableStateOf(false) }
     LaunchedEffect(model) {
+        // The `api` parts of the network lines (1.88.1, Metis K-83).
+        NetworkMeasurements.shared.useApi(sdk.configuration.apiBaseURL)
         model.start(context.applicationContext, sdk, settings, options, journey, language)
         isStarted = true
     }

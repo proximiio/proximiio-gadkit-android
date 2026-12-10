@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.88.0")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.88.1")
 }
 ```
 
@@ -1155,6 +1155,13 @@ relay, which stores it only when app logs are switched on there.
   change, and ` · net <type>` at the end of each `relay position:` line. On Wi-Fi that line also has
   ` · wifi rssi <dBm> · bssid <access point>`, with `-` for a value Android hides. For this the
   library's manifest declares `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE`.
+- Since 1.88.1 (Android only) the `network:` line ends with ` · validated <bool>`: Android checked that
+  the network reaches the internet. On Wi-Fi a move to another access point is
+  `network: wifi roam · by bssid|by channel · <MHz> MHz · rssi <dBm>`. While the library follows a
+  binding with a session it writes `network: positions …` every 30 s and `network connection: relay … ·
+  api …` every minute, with the text of the iOS app; `FieldLog.measuresNetwork = false` turns these
+  two off. An end of the relay stream that the SDK reports is
+  `relay stream: end · server|network|phone · <detail>`.
 - Since 1.86.0 the journey map writes `geofences inside: <n> · <name> (<id>), <name> (<id>), …` when
   it opens and after each geofence event that changed the set; `geofences inside: 0` for none. The
   set is `Proximiio.enteredGeofenceIds()`, the SDK's own set, ordered by name and then by id. A
@@ -1273,6 +1280,7 @@ passes the SDK's journey validation. `gad.listJourneys` logs the current list.
 | `FieldLog.isEnabled` (`true` by default), `logLaunch()`, `FieldLogShareButton` | `FieldLog.isEnabled` (`true` by default), `FieldLog.start(context, secrets)`, `FieldLog.share(context)` | `ProximiMap` opens the file. |
 | `FieldLog.startUploading(binding:interval:)`, `stopUploading()` | `FieldLog.startUploading(context, binding, interval)`, `stopUploading()` | |
 | `FieldLog.forgetsEndedSession` | `FieldLog.forgetsEndedSession` | |
+| — | `FieldLog.measuresNetwork` | Android only (1.88.1). iOS measures the network in the iOS app, not in the library. |
 | `ProximiMapView(sdk:journey:…)` with `Binding<ProximiJourney>` | `ProximiMapView(sdk, journey, onJourneyChange, …)` | Compose state hoisting: the host app passes the journey and takes the view's changes in `onJourneyChange`. |
 | `ProximiMapView.Options` (`OptionSet`, `.all`) | `Set<ProximiMapView.Option>` (`Option.ALL`) | `.liveActivity` is `JOURNEY_NOTIFICATION`. |
 | `ProximiExploreView(sdk:settings:onPlayVideo:)` | `ProximiExploreView(sdk, modifier, settings, onPlayVideo)` | `onPlayVideo` gets the gallery's `remote_id` (`nil` / `null` when it has none) and its POI id; `nil` / `null` for the function hides the button. |
@@ -1315,7 +1323,43 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.88.0.
+No changes since 1.88.1.
+
+### [1.88.1] — 2026-12-10
+
+Android only (Metis K-83): network lines in the field log, so that a tester's "the system disconnected
+me" can be told apart: a Wi-Fi roam, a weak signal, a network without internet, or a relay that
+closed the stream. The ProximiMap part of iOS 1.88.1 (ProximiMap keeps its ended session) has been in
+Android since 1.88.0. SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged. No new permission.
+
+- **Visible:** while the library follows a binding that has a session (the binding of `ProximiMap`
+  or of `FieldLog.startUploading(context, binding)`), it measures the network, as the iOS app does in
+  its test builds. Every 10 s it sends `GET <relay-api>/v1/meta` with the app token and a `GET` to
+  the Proximi.io API (`apiBaseURL` of the SDK's configuration); once a minute one more request of
+  each opens a new connection. Every 30 s it writes:
+
+      network: positions <n>/s · latency <last> avg <mean> p95 <p95> max <max> s · since last <s> · longest gap <s> · gaps <n> · bursts <n> · clock offset <±s> · relay <ms> · HTTP <code> (avg <ms>, max <ms>, failed <n>/<m>) · api … · stream connections <n> reconnects <n> keep-alive <s> · <path>
+
+  and every minute `network connection: relay dns … · tcp … · tls … · first byte … ms · http/1.1 · api …`.
+  The requests stop when the session ends. Added `FieldLog.measuresNetwork`, `true` by default:
+  `false` sends no request and writes neither line. Nothing runs while `FieldLog.isEnabled` is
+  `false`. A host app on `ProximiMapView` gets the `api` parts once the view has been shown.
+- The `network:` line ends with ` · validated <bool>`, and is written also when only that value
+  changes. `validated false` is a network without internet, for example a Wi-Fi that needs a login.
+- On Wi-Fi a move to another access point of the same network writes
+  `network: wifi roam · by bssid|by channel · <MHz> MHz · rssi <dBm>`. `by bssid` when Android shows
+  the BSSID (the host app has the location permission and location is on), else `by channel` when the
+  Wi-Fi frequency changed. A roam to an access point on the same channel is then not seen. The line
+  has neither BSSID nor SSID.
+- The end of the relay stream, after the SDK reports it:
+  `relay stream: end · server · close code <n>` (the relay sent a Close frame), `· server · closed <reason>`
+  (the relay's `closed` event), `· network · no close frame` (the connection broke) and
+  `· phone · watchdog <s> s` (no frame and no pong). The library reads these from the SDK's log
+  handler (`Proximiio.logSink`) and passes every entry on to the handler the host app set before. A
+  handler the host app sets later replaces it until the library follows the next binding. The SDK
+  does not keep the reason text of a Close frame.
+- For the Proximi GAD app only, behind `@ProximiGadAppApi`: `NetworkMeasurements` and its types, which
+  were the app's network panel. The app shows their values.
 
 ### [1.88.0] — 2026-12-10
 
