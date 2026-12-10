@@ -30,7 +30,8 @@ import io.proximi.gadkit.GadSettings
  * every [TrackingHealth.REEVALUATE_INTERVAL] so the second follows while nothing else changes. The
  * position stream only feeds [lastFix], for "Probably at …". In a privacy zone
  * (`privacyZoneStateChanges()`: the phone's own zone or the relay's `private`) the state is
- * [TrackingHealth.PRIVACY_ZONE].
+ * [TrackingHealth.PRIVACY_ZONE]. A host app's session that the library moved to `Unbound`
+ * ([EndedSessionRelease], 1.88.0) counts as ended too.
  *
  * [start] it when the visit screen appears and [stop] it when it goes, as iOS `onAppear` /
  * `onDisappear`; [scope] is the screen's (a ViewModel's) scope.
@@ -54,7 +55,7 @@ internal class TrackingMonitor(
     private var unavailableSince: Instant? = null
     private var isPrivate = false
 
-    /** Every position provider's connection has ended ([TrackingHealth.hasEnded]). */
+    /** The binding has ended ([TrackingHealth.isEnded]). */
     private var isEnded = false
     private val jobs = mutableListOf<Job>()
 
@@ -122,7 +123,7 @@ internal class TrackingMonitor(
     /** Reads the providers' connections and evaluates the state again. */
     private suspend fun readConnections() {
         val connections = sdk.positionProviderConnections()
-        val ended = TrackingHealth.hasEnded(connections)
+        val ended = TrackingHealth.isEnded(connections, released = EndedSessionRelease.isReleased)
         if (ended != isEnded) {
             FieldLog.log("wristband binding ended: $ended")
             isEnded = ended

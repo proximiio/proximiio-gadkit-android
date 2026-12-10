@@ -10,6 +10,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import io.proximi.gadkit.wristband.BindingFieldLog
 import io.proximi.gadkit.wristband.BindingLog
+import io.proximi.gadkit.wristband.EndedSessionRelease
 import io.proximi.sdk.blueiot.binding.BlueiotBindingSession
 import io.proximi.sdk.blueiot.binding.BlueiotWristbandBinding
 import java.io.File
@@ -46,7 +47,7 @@ public object FieldLog {
     private const val TAG = "GAD"
 
     /** The version of the library, sent with each upload. iOS `FieldLog.packageVersion`. */
-    public const val PACKAGE_VERSION: String = "1.87.2"
+    public const val PACKAGE_VERSION: String = "1.88.0"
 
     /** The thread of every read and write of the file and of the place of the upload. */
     internal val writer = lazy { Executors.newSingleThreadExecutor { Thread(it, "gad-field-log").apply { isDaemon = true } } }
@@ -113,9 +114,13 @@ public object FieldLog {
      * diagnostics, the relay stream and one relay position every 5 s. The relay-api links the log to
      * the wristband through them.
      *
+     * With [forgetsEndedSession] (default `true`) an ended session of [binding] becomes `Unbound`,
+     * also while [isEnabled] is `false` (1.88.0).
+     *
      * @param interval the time between uploads. Zero or less sends nothing.
      */
     public fun startUploading(context: Context, binding: BlueiotWristbandBinding, interval: Duration = 900.seconds) {
+        EndedSessionRelease.follow(binding)
         startUploading(context, binding.configuration.relayURL.baseUrl, binding.configuration.appToken, interval)
         BindingFieldLog.follow(binding, logsStates = true)
     }
@@ -143,11 +148,32 @@ public object FieldLog {
      * the app cancels, is in the log too. A host app that binds itself calls this in place of
      * `binding.bind(tagID)`.
      *
+     * With [forgetsEndedSession] (default `true`) an ended session of [binding] becomes `Unbound`
+     * (1.88.0).
+     *
      * @return the session of the bind.
      * @throws io.proximi.sdk.blueiot.binding.BlueiotBindingError what `binding.bind(tagID)` throws.
      */
-    public suspend fun bind(tagID: String, binding: BlueiotWristbandBinding): BlueiotBindingSession =
-        logged(tagID) { binding.bind(tagID = tagID) }
+    public suspend fun bind(tagID: String, binding: BlueiotWristbandBinding): BlueiotBindingSession {
+        EndedSessionRelease.follow(binding)
+        return logged(tagID) { binding.bind(tagID = tagID) }
+    }
+
+    /**
+     * Whether an ended wristband session of the host app becomes `Unbound`. `true` by default since
+     * 1.88.0. iOS `FieldLog.forgetsEndedSession`.
+     *
+     * The library follows the binding of [startUploading] and [bind]. When its state becomes
+     * `Ended(reason)`, it calls `forgetLocalSession()` on it, so the state becomes `Unbound` right
+     * after `Ended(reason)`. A journey screen gets `TrackingChanged(STOPPED_RESPONDING)` at once, as
+     * for an ended session. Set it before [startUploading]. `ProximiMap` is not affected: it owns its
+     * binding.
+     */
+    public var forgetsEndedSession: Boolean
+        get() = EndedSessionRelease.isEnabled
+        set(value) {
+            EndedSessionRelease.isEnabled = value
+        }
 
     /** The lines of [bind] around [bind]. A cancelled bind is logged and thrown on. Covered by tests. */
     internal suspend fun logged(tagID: String, bind: suspend () -> BlueiotBindingSession): BlueiotBindingSession {

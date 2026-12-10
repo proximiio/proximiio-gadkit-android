@@ -61,6 +61,14 @@ public enum class TrackingHealth {
         internal fun hasEnded(connections: Map<String, CustomPositionProviderConnection>): Boolean =
             connections.isNotEmpty() && connections.values.all { it == CustomPositionProviderConnection.ENDED }
 
+        /**
+         * Whether the binding has ended: every provider's connection has ended, or the library moved
+         * the host app's ended session to `Unbound` ([EndedSessionRelease], 1.88.0), after which the
+         * connection is `UNKNOWN`. Pure; covered by tests. iOS `TrackingMonitor.isEnded(_:released:)`.
+         */
+        internal fun isEnded(connections: Map<String, CustomPositionProviderConnection>, released: Boolean): Boolean =
+            released || hasEnded(connections)
+
         internal fun evaluate(
             wasEverAvailable: Boolean,
             unavailableSince: Instant?,

@@ -53,7 +53,7 @@ Then depend on the library at a version:
 
 ```kotlin
 dependencies {
-    implementation("io.proximi.gadkit:proximiio-gadkit:1.87.2")
+    implementation("io.proximi.gadkit:proximiio-gadkit:1.88.0")
 }
 ```
 
@@ -1146,6 +1146,10 @@ relay, which stores it only when app logs are switched on there.
 - Since 1.50.1 `FieldLog.startUploading(context, binding)` also writes the lines of that binding to the
   log: `wristband:`, `wristband session:`, `binding diagnostics:`, `relay stream: open` / `closed` and one
   `relay position:` line every 5 s. The relay-api links the log to the wristband through them.
+- Since 1.88.0 an ended session of the binding of `FieldLog.startUploading(context, binding)` or
+  `FieldLog.bind(tagID, binding)` becomes `Unbound`: when the state becomes `Ended(reason)`, the library
+  calls `forgetLocalSession()`. `stateChanges()` gives `Ended(reason)` first, then `Unbound`. This also
+  works with `FieldLog.isEnabled` `false`. `FieldLog.forgetsEndedSession = false` turns it off.
 - Since 1.85.0 the log also has the phone's network, for infra's Wi-Fi coverage map: a
   `network: <type> · expensive <bool> · constrained <bool>` line when the log starts and at every
   change, and ` · net <type>` at the end of each `relay position:` line. On Wi-Fi that line also has
@@ -1268,6 +1272,7 @@ passes the SDK's journey validation. `gad.listJourneys` logs the current list.
 | Live Activity (`ProximiioGADLiveActivity`) | Ongoing journey notification | No widget extension. |
 | `FieldLog.isEnabled` (`true` by default), `logLaunch()`, `FieldLogShareButton` | `FieldLog.isEnabled` (`true` by default), `FieldLog.start(context, secrets)`, `FieldLog.share(context)` | `ProximiMap` opens the file. |
 | `FieldLog.startUploading(binding:interval:)`, `stopUploading()` | `FieldLog.startUploading(context, binding, interval)`, `stopUploading()` | |
+| `FieldLog.forgetsEndedSession` | `FieldLog.forgetsEndedSession` | |
 | `ProximiMapView(sdk:journey:…)` with `Binding<ProximiJourney>` | `ProximiMapView(sdk, journey, onJourneyChange, …)` | Compose state hoisting: the host app passes the journey and takes the view's changes in `onJourneyChange`. |
 | `ProximiMapView.Options` (`OptionSet`, `.all`) | `Set<ProximiMapView.Option>` (`Option.ALL`) | `.liveActivity` is `JOURNEY_NOTIFICATION`. |
 | `ProximiExploreView(sdk:settings:onPlayVideo:)` | `ProximiExploreView(sdk, modifier, settings, onPlayVideo)` | `onPlayVideo` gets the gallery's `remote_id` (`nil` / `null` when it has none) and its POI id; `nil` / `null` for the function hides the button. |
@@ -1310,7 +1315,32 @@ under a heading with the version and the date; `[Unreleased]` then says that not
 
 ### [Unreleased]
 
-No changes since 1.87.2.
+No changes since 1.88.0.
+
+### [1.88.0] — 2026-12-10
+
+The port of iOS 1.88.0 (Metis K-84, K-86). SDK 6.0.0-beta.43 and Map 6.0.0-beta.40 unchanged.
+
+- **Visible:** an ended wristband session of the host app becomes `Unbound` (K-84). When the state of
+  the binding the host app hands to `FieldLog.startUploading(context, binding)` or
+  `FieldLog.bind(tagID, binding)` becomes `Ended(reason)`, the library calls `forgetLocalSession()` on
+  it. `stateChanges()` then gives `Unbound` right after `Ended(reason)`, and `binding.state` reads
+  `Unbound`. Every reason gets it: RETURNED, TIMEOUT, LEFT_VENUE, USER_ENDED, STAFF_REVOKED, EXPIRED,
+  SUPERSEDED, REPLACED, SESSION_LOST and an unknown one. It works also while `FieldLog.isEnabled` is
+  `false`. The host app needs no change: it treats `Unbound` as "no wristband", as after
+  `forgetLocalSession()`.
+- Cause: in the UAT test of 2026-12-09 a host app did not react to a session it had restored at launch
+  and that then ended (RETURNED at the reception desk, and TIMEOUT). It kept the map and the guidance on
+  the ended session for 1 h 38 min.
+- A journey screen gets `TrackingChanged(STOPPED_RESPONDING)` at once, as for an ended session. After
+  `forgetLocalSession()` the provider's connection is `UNKNOWN`; the library counts the session as ended
+  until the binding binds again.
+- Field log: `wristband: session forgotten after ended, <REASON>`, followed by `wristband: unbound`.
+- Added `FieldLog.forgetsEndedSession`, `true` by default. `false` keeps the behaviour of 1.87.2: the
+  state stays `Ended(reason)`. Set it before `FieldLog.startUploading`. `ProximiMap` is not affected:
+  it owns its binding and keeps showing the end reason.
+- `X-Log-GADKit` names the library version, as before (iOS fixed a stuck version in 1.88.0; Android
+  was not affected).
 
 ### [1.87.2] — 2026-12-08
 

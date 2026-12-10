@@ -37,6 +37,16 @@ class TrackingHealthTest {
         assertEquals(false, TrackingHealth.hasEnded(emptyMap()))
     }
 
+    /** iOS `aReleasedSessionCountsAsEnded` (1.88.0, K-84). */
+    @Test
+    fun aReleasedSessionCountsAsEnded() {
+        val unknown = CustomPositionProviderConnection.UNKNOWN
+        assertEquals(true, TrackingHealth.isEnded(mapOf("blueiot-cloud" to unknown), released = true))
+        assertEquals(true, TrackingHealth.isEnded(emptyMap(), released = true))
+        assertEquals(true, TrackingHealth.isEnded(mapOf("blueiot-cloud" to CustomPositionProviderConnection.ENDED), released = false))
+        assertEquals(false, TrackingHealth.isEnded(mapOf("blueiot-cloud" to unknown), released = false))
+    }
+
     @Test
     fun aPrivacyZoneIsNeverLost() {
         assertEquals(TrackingHealth.PRIVACY_ZONE, TrackingHealth.evaluate(true, now.minusSeconds(3600), now, isPrivate = true))
